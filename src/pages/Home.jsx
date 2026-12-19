@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listMyReviews, deleteReview } from '../lib/reviews'
 import { supabase } from '../lib/supabase'
+import Nav from '../components/Nav'
 
 export default function Home() {
   const [reviews, setReviews] = useState(null)
@@ -19,17 +20,15 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-4xl p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">My Album Journal</h1>
+      <Nav />
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Track Record</h1>
         <div className="flex gap-2">
           <button
             onClick={() => navigate(`/review/${crypto.randomUUID()}`)}
             className="rounded-lg bg-neutral-900 px-5 py-2 text-white"
           >
             + New review
-          </button>
-          <button onClick={() => supabase.auth.signOut()} className="rounded-lg border px-4 py-2 text-sm">
-            Sign out
           </button>
         </div>
       </header>
@@ -48,7 +47,7 @@ export default function Home() {
               <img src={r.album.cover} alt={r.album.title} className="aspect-square w-full rounded-lg shadow" />
               <p className="mt-2 font-semibold leading-tight">{r.title || r.album.title}</p>
               <p className="text-sm text-neutral-500">
-                {r.album.artist} {r.is_public && '· 🌐'}
+                {r.album.artist} {r.is_public ? '· 🌐' : r.friends_only ? '· 👥' : ''}
               </p>
               <p className="text-amber-400">{'★'.repeat(r.rating)}</p>
             </Link>

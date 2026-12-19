@@ -24,7 +24,7 @@ export default function Login() {
 
   return (
     <div className="mx-auto mt-24 max-w-sm p-6">
-      <h1 className="text-3xl font-bold">Album Journal</h1>
+      <h1 className="text-3xl font-bold">Track Record</h1>
       <p className="mt-1 text-neutral-500">
         {mode === 'signin' ? 'Welcome back.' : 'Create your account.'}
       </p>

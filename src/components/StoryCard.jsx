@@ -1,14 +1,10 @@
 import { forwardRef } from 'react'
 
-export const THEMES = {
-  Midnight: { bg: 'linear-gradient(160deg,#0f0c29,#302b63,#24243e)', text: '#ffffff', sub: '#b8b8d1', accent: '#fbbf24' },
-  Cream: { bg: '#f5efe6', text: '#1f1a17', sub: '#7a6f66', accent: '#d97706' },
-  Sunset: { bg: 'linear-gradient(160deg,#ff9966,#ff5e62)', text: '#ffffff', sub: '#ffe3d9', accent: '#fff3b0' },
-  Forest: { bg: 'linear-gradient(160deg,#134e4a,#064e3b)', text: '#ecfdf5', sub: '#a7c4bc', accent: '#fde68a' },
-}
+import { THEMES, FONTS } from '../lib/themes'
+export { THEMES, FONTS }
 
 const StoryCard = forwardRef(function StoryCard({ review, excerpt, theme }, ref) {
-  const t = THEMES[theme] || THEMES.Midnight
+  const t = THEMES[theme] || THEMES.Classic
   const { album, title, rating, mood } = review
 
   return (
@@ -24,7 +20,7 @@ const StoryCard = forwardRef(function StoryCard({ review, excerpt, theme }, ref)
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: FONTS[review.font] || FONTS.Sans,
         textAlign: 'center',
       }}
     >
@@ -81,6 +77,12 @@ const StoryCard = forwardRef(function StoryCard({ review, excerpt, theme }, ref)
             <p style={{ fontSize: 38, lineHeight: 1.45, color: t.sub, margin: 0 }}>“{excerpt}”</p>
           )}
         </div>
+      )}
+
+      {review.username && (
+        <p style={{ marginTop: 'auto', fontSize: 36, color: t.sub }}>
+          @{review.username} · Track Record
+        </p>
       )}
     </div>
   )

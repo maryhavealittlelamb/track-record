@@ -5,7 +5,7 @@ import { blocksToExcerpt } from '../lib/text'
 
 export default function ShareModal({ review, onClose }) {
   const cardRef = useRef(null)
-  const [theme, setTheme] = useState('Midnight')
+  const [theme, setTheme] = useState(THEMES[review.theme] ? review.theme : 'Midnight')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -85,6 +85,15 @@ export default function ShareModal({ review, onClose }) {
             </button>
           ))}
         </div>
+
+        {review.link && (
+          <button
+            onClick={() => navigator.clipboard.writeText(review.link)}
+            className="mt-4 w-full rounded-lg border py-2 text-sm"
+          >
+            Copy review link (for a link sticker)
+          </button>
+        )}
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 

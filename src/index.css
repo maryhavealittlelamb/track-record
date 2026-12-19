@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+.themed .bn-container {
+  --bn-colors-editor-background: transparent !important;
+  --bn-colors-editor-text: var(--page-text) !important;
+}
+
+.themed .bn-container,
+.themed .bn-editor {
+  font-family: inherit !important;
+}
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
