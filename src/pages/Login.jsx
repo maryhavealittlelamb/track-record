@@ -1,65 +1,154 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import Logo from '../components/Logo'
+import ThemeToggle from '../components/ThemeToggle'
+import { btnPrimary, btnSecondary, inputCls } from '../components/ui'
+
+// A large record turning slowly behind the headline.
+function BigRecord() {
+  const rings = Array.from({ length: 21 }, (_, i) => 190 + i * 14)
+  return (
+    <svg
+      viewBox="0 0 1000 1000"
+      aria-hidden="true"
+      className="spin-slow pointer-events-none absolute -bottom-[30%] -right-[30%] w-[92%]"
+    >
+      <circle cx="500" cy="500" r="490" fill="#0a0c18" />
+      {rings.map((r, i) => (
+        <circle key={r} cx="500" cy="500" r={r} fill="none" stroke="#fff" strokeOpacity={0.05 + (i % 3) * 0.025} />
+      ))}
+      <path d="M500 500L745 76A490 490 0 0 1 901 219Z" fill="#fff" fillOpacity=".06" />
+      <path d="M500 500L255 924A490 490 0 0 1 99 781Z" fill="#fff" fillOpacity=".06" />
+      <circle cx="500" cy="500" r="170" fill="#f3f4f7" />
+      <circle cx="500" cy="500" r="150" fill="none" stroke="#2b47f5" strokeOpacity=".55" strokeWidth="3" />
+      <circle cx="500" cy="500" r="80" fill="#2b47f5" />
+      <circle cx="500" cy="500" r="15" fill="#0a0c18" />
+    </svg>
+  )
+}
 
 export default function Login() {
   const [mode, setMode] = useState('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [message, setMessage] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  const signingIn = mode === 'signin'
 
   async function handleSubmit(e) {
     e.preventDefault()
     setBusy(true)
-    setMessage('')
-    const { data, error } =
-      mode === 'signin'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password })
+    setMessage(null)
+    const { data, error } = signingIn
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password })
 
-    if (error) setMessage(error.message)
-    else if (mode === 'signup' && !data.session) setMessage('Check your email to confirm your account, then sign in.')
+    if (error) setMessage({ kind: 'error', text: error.message })
+    else if (!signingIn && !data.session) {
+      setMessage({ kind: 'info', text: 'Check your email to confirm your account, then log in.' })
+    }
     setBusy(false)
   }
 
+  function switchMode() {
+    setMode(signingIn ? 'signup' : 'signin')
+    setMessage(null)
+  }
+
   return (
-    <div className="mx-auto mt-24 max-w-sm p-6">
-      <h1 className="text-3xl font-bold">Track Record</h1>
-      <p className="mt-1 text-neutral-500">
-        {mode === 'signin' ? 'Welcome back.' : 'Create your account.'}
-      </p>
+    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <aside className="relative hidden overflow-hidden bg-[#2236d8] p-12 text-white dark:bg-[#0f1433] lg:flex lg:flex-col">
+        <Logo size={40} className="relative z-10 !text-white" />
+        <div className="relative z-10 mt-auto max-w-md pb-6">
+          <h2 className="font-display text-5xl font-black leading-[1.05] tracking-tight">
+            Every album you've loved, kept in your own words.
+          </h2>
+          <p className="mt-5 max-w-sm text-lg text-white/80">
+            Write reviews that look the way the music feels, then share them with friends and on your stories.
+          </p>
+        </div>
+        <BigRecord />
+      </aside>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-3">
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          className="w-full rounded-lg border px-4 py-2 outline-none focus:border-neutral-900"
-        />
-        <input
-          type="password"
-          required
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password (6+ characters)"
-          className="w-full rounded-lg border px-4 py-2 outline-none focus:border-neutral-900"
-        />
-        <button disabled={busy} className="w-full rounded-lg bg-neutral-900 py-2 text-white disabled:opacity-50">
-          {busy ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Sign up'}
-        </button>
-      </form>
+      <main className="relative flex items-center justify-center px-5 py-16 sm:px-10">
+        <ThemeToggle className="absolute right-5 top-5" />
 
-      {message && <p className="mt-3 text-sm text-red-600">{message}</p>}
+        <div className="w-full max-w-sm">
+          <Logo size={44} className="mb-10 lg:hidden" />
 
-      <button
-        onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-        className="mt-4 text-sm text-neutral-500 underline"
-      >
-        {mode === 'signin' ? "No account? Sign up" : 'Have an account? Sign in'}
-      </button>
+          <h1 className="font-display text-4xl font-black tracking-tight">
+            {signingIn ? 'Welcome back' : 'Create your account'}
+          </h1>
+          <p className="mt-2 text-muted">
+            {signingIn ? 'Log in to open your journal.' : 'It takes a minute. Then pick a username.'}
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-3">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
+              className={inputCls}
+            />
+
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password (6+ characters)"
+                aria-label="Password"
+                autoComplete={signingIn ? 'current-password' : 'new-password'}
+                className={`${inputCls} pr-20`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-fg"
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+
+            <button disabled={busy} className={`${btnPrimary} w-full py-3`}>
+              {busy ? 'Please wait…' : signingIn ? 'Log in' : 'Create account'}
+            </button>
+          </form>
+
+          {message && (
+            <p
+              role="alert"
+              className={`mt-4 rounded-xl px-4 py-3 text-sm ${
+                message.kind === 'error'
+                  ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200'
+                  : 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200'
+              }`}
+            >
+              {message.text}
+            </p>
+          )}
+
+          <div className="my-7 flex items-center gap-3 text-sm text-muted">
+            <span className="h-px flex-1 bg-line" />
+            {signingIn ? 'New to Track Record?' : 'Already have an account?'}
+            <span className="h-px flex-1 bg-line" />
+          </div>
+
+          <button type="button" onClick={switchMode} className={`${btnSecondary} w-full border-2 border-fg py-3`}>
+            {signingIn ? 'Create an account' : 'Log in instead'}
+          </button>
+        </div>
+      </main>
     </div>
   )
 }

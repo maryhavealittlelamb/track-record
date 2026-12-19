@@ -1,0 +1,255 @@
+// Decorative frames for a review, like the mats and borders of a museum piece or a journal page.
+
+/* ---------- Small drawings ---------- */
+
+function Butterfly({ c1, c2, size, style }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={style}
+    >
+      <path d="M32 31C22 6 3 8 6 27c2 10 14 12 26 6z" fill={c1} />
+      <path d="M32 31C42 6 61 8 58 27c-2 10-14 12-26 6z" fill={c1} />
+      <path d="M32 35C21 37 9 44 15 56c6 7 15-6 17-16z" fill={c2} />
+      <path d="M32 35C43 37 55 44 49 56c-6 7-15-6-17-16z" fill={c2} />
+      <circle cx="17" cy="24" r="3.2" fill="#fff" fillOpacity=".7" />
+      <circle cx="47" cy="24" r="3.2" fill="#fff" fillOpacity=".7" />
+      <rect x="30.6" y="20" width="2.8" height="30" rx="1.4" fill="#2b2230" />
+      <path
+        d="M31 21c-2-6-5-8-8-9M33 21c2-6 5-8 8-9"
+        fill="none"
+        stroke="#2b2230"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+// A leafy vine that hugs the top-left corner; flipped for the other corners.
+function Sprig({ size, flipX, flipY, style }) {
+  const leaf = '#5b8a55'
+  const dark = '#3f6a3c'
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={{ transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`, ...style }}
+    >
+      <path d="M4 96C10 50 40 14 96 6" fill="none" stroke={dark} strokeWidth="2" strokeLinecap="round" />
+      <g fill={leaf}>
+        <ellipse cx="22" cy="62" rx="9" ry="4.5" transform="rotate(-60 22 62)" />
+        <ellipse cx="34" cy="42" rx="9" ry="4.5" transform="rotate(-40 34 42)" />
+        <ellipse cx="54" cy="25" rx="9" ry="4.5" transform="rotate(-22 54 25)" />
+        <ellipse cx="76" cy="14" rx="8" ry="4" transform="rotate(-8 76 14)" />
+      </g>
+      <g fill={dark} fillOpacity=".75">
+        <ellipse cx="12" cy="78" rx="8" ry="4" transform="rotate(25 12 78)" />
+        <ellipse cx="26" cy="46" rx="8" ry="4" transform="rotate(30 26 46)" />
+        <ellipse cx="44" cy="30" rx="8" ry="4" transform="rotate(35 44 30)" />
+        <ellipse cx="66" cy="18" rx="7" ry="3.5" transform="rotate(40 66 18)" />
+      </g>
+      <circle cx="90" cy="8" r="3" fill="#d9486b" />
+      <circle cx="8" cy="88" r="2.6" fill="#d9486b" />
+    </svg>
+  )
+}
+
+function Sparkle({ size, color, style }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={style}
+    >
+      <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0z" fill={color} />
+    </svg>
+  )
+}
+
+function GildedCorner({ style }) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      width="34"
+      height="34"
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={style}
+    >
+      <path d="M3 37V15A12 12 0 0 1 15 3H37" fill="none" stroke="#6b4600" strokeWidth="2" />
+      <path d="M3 37V21A18 18 0 0 1 21 3H37" fill="none" stroke="#6b4600" strokeWidth="1" strokeOpacity=".6" />
+      <circle cx="10" cy="10" r="3.2" fill="#6b4600" />
+    </svg>
+  )
+}
+
+/* ---------- The frames ---------- */
+
+export function FrameWrap({ frame, accent = '#2b47f5', children }) {
+  switch (frame) {
+    case 'Gallery':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(14px, 4vw, 26px)',
+            background: '#f4efe6',
+            border: '1px solid #cdc4b3',
+            boxShadow:
+              '0 14px 34px rgba(0,0,0,.22), inset 0 0 0 7px #fbf8f2, inset 0 0 0 8px #cdc4b3',
+          }}
+        >
+          {children}
+        </div>
+      )
+
+    case 'Gilded':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(16px, 4vw, 26px)',
+            borderRadius: 5,
+            background:
+              'linear-gradient(135deg,#f3dc7a 0%,#b8860b 22%,#fff0ad 46%,#b8860b 70%,#f3dc7a 100%)',
+            boxShadow:
+              '0 16px 40px rgba(0,0,0,.32), inset 0 0 0 2px rgba(107,70,0,.55), inset 0 0 0 9px rgba(255,238,160,.32)',
+          }}
+        >
+          <GildedCorner style={{ top: 3, left: 3 }} />
+          <GildedCorner style={{ top: 3, right: 3, transform: 'scaleX(-1)' }} />
+          <GildedCorner style={{ bottom: 3, left: 3, transform: 'scaleY(-1)' }} />
+          <GildedCorner style={{ bottom: 3, right: 3, transform: 'scale(-1,-1)' }} />
+          {children}
+        </div>
+      )
+
+    case 'Butterflies':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(16px, 4vw, 26px)',
+            borderRadius: 30,
+            background: 'linear-gradient(145deg,#fde7f1,#e9e4ff 55%,#dff1ff)',
+            border: '2px dashed rgba(190,90,150,.45)',
+            boxShadow: '0 12px 30px rgba(120,80,160,.22)',
+          }}
+        >
+          <Butterfly c1="#f472b6" c2="#c084fc" size={62} style={{ top: -22, left: -16, transform: 'rotate(-22deg)' }} />
+          <Butterfly c1="#60a5fa" c2="#a78bfa" size={48} style={{ top: -16, right: -10, transform: 'rotate(24deg)' }} />
+          <Butterfly c1="#fbbf24" c2="#fb7185" size={44} style={{ bottom: -14, left: 30, transform: 'rotate(14deg)' }} />
+          <Butterfly c1="#34d399" c2="#60a5fa" size={56} style={{ bottom: -22, right: -14, transform: 'rotate(-18deg)' }} />
+          <Butterfly c1="#c084fc" c2="#f472b6" size={34} style={{ top: '46%', left: -14, transform: 'rotate(-40deg)' }} />
+          {children}
+        </div>
+      )
+
+    case 'Botanical':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(18px, 4.5vw, 30px)',
+            background: '#f6f4ea',
+            border: '1.5px solid #8fae86',
+            boxShadow: '0 12px 30px rgba(40,70,40,.2), inset 0 0 0 6px #f6f4ea, inset 0 0 0 7px #b7cdb0',
+          }}
+        >
+          <Sprig size={96} style={{ top: 2, left: 2 }} />
+          <Sprig size={96} flipX style={{ top: 2, right: 2 }} />
+          <Sprig size={96} flipY style={{ bottom: 2, left: 2 }} />
+          <Sprig size={96} flipX flipY style={{ bottom: 2, right: 2 }} />
+          {children}
+        </div>
+      )
+
+    case 'Washi tape': {
+      const tape = (a, b, s) => ({
+        position: 'absolute',
+        width: 104,
+        height: 28,
+        background: `repeating-linear-gradient(45deg, ${a} 0 9px, ${b} 9px 18px)`,
+        boxShadow: '0 2px 5px rgba(0,0,0,.18)',
+        opacity: 0.92,
+        ...s,
+      })
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(14px, 3.5vw, 22px)',
+            background: '#fffdf6',
+            borderRadius: 6,
+            boxShadow: '0 12px 28px rgba(0,0,0,.22), inset 0 0 0 1px rgba(0,0,0,.06)',
+          }}
+        >
+          <span aria-hidden="true" style={tape('#f9a8c0', '#ffe3ec', { top: -10, left: -22, transform: 'rotate(-38deg)' })} />
+          <span aria-hidden="true" style={tape('#8fd5c0', '#e0f7ef', { top: -10, right: -22, transform: 'rotate(38deg)' })} />
+          {children}
+        </div>
+      )
+    }
+
+    case 'Film strip': {
+      const holes = {
+        position: 'absolute',
+        left: 14,
+        right: 14,
+        height: 14,
+        background: 'repeating-linear-gradient(90deg, #f1f1ec 0 16px, transparent 16px 32px)',
+        borderRadius: 2,
+      }
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: '42px clamp(14px, 3.5vw, 22px)',
+            background: '#131318',
+            borderRadius: 4,
+            boxShadow: '0 14px 34px rgba(0,0,0,.4)',
+          }}
+        >
+          <span aria-hidden="true" style={{ ...holes, top: 14 }} />
+          <span aria-hidden="true" style={{ ...holes, bottom: 14 }} />
+          {children}
+        </div>
+      )
+    }
+
+    case 'Sparkles':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(16px, 4vw, 26px)',
+            borderRadius: 28,
+            border: `2px solid ${accent}`,
+            background: `color-mix(in srgb, ${accent} 10%, transparent)`,
+          }}
+        >
+          <Sparkle size={34} color={accent} style={{ top: -16, left: -14 }} />
+          <Sparkle size={20} color={accent} style={{ top: 10, left: 28 }} />
+          <Sparkle size={26} color={accent} style={{ top: -12, right: 24 }} />
+          <Sparkle size={36} color={accent} style={{ bottom: -16, right: -12 }} />
+          <Sparkle size={18} color={accent} style={{ bottom: 12, left: -6 }} />
+          <Sparkle size={22} color={accent} style={{ top: '48%', right: -12 }} />
+          {children}
+        </div>
+      )
+
+    default:
+      return <div className="relative">{children}</div>
+  }
+}

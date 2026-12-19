@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { toBlob } from 'html-to-image'
 import StoryCard, { THEMES } from './StoryCard'
 import { blocksToExcerpt } from '../lib/text'
+import { btnPrimary, btnSecondary } from './ui'
 
 export default function ShareModal({ review, onClose }) {
   const cardRef = useRef(null)
@@ -58,11 +59,17 @@ export default function ShareModal({ review, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Share to your story"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-line bg-surface p-5 text-fg"
+      >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">Share to your story</h2>
-          <button onClick={onClose} className="text-2xl leading-none text-neutral-500">×</button>
+          <h2 className="font-display text-xl font-black">Share to your story</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="text-2xl leading-none text-muted">×</button>
         </div>
 
         {/* Scaled preview: 1080x1920 shrunk to 270x480. The ref is on the unscaled card inside. */}
@@ -77,8 +84,9 @@ export default function ShareModal({ review, onClose }) {
             <button
               key={name}
               onClick={() => setTheme(name)}
+              aria-pressed={theme === name}
               className={`rounded-full border px-3 py-1 text-sm ${
-                theme === name ? 'bg-neutral-900 text-white' : 'text-neutral-600'
+                theme === name ? 'border-fg bg-fg text-bg' : 'border-line text-muted'
               }`}
             >
               {name}
@@ -89,31 +97,31 @@ export default function ShareModal({ review, onClose }) {
         {review.link && (
           <button
             onClick={() => navigator.clipboard.writeText(review.link)}
-            className="mt-4 w-full rounded-lg border py-2 text-sm"
+            className={`${btnSecondary} mt-4 w-full`}
           >
             Copy review link (for a link sticker)
           </button>
         )}
 
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
         <div className="mt-5 flex gap-2">
           <button
             onClick={handleShare}
             disabled={busy}
-            className="flex-1 rounded-lg bg-neutral-900 py-2 text-white disabled:opacity-50"
+            className={`${btnPrimary} flex-1`}
           >
             {busy ? 'Working...' : 'Share'}
           </button>
           <button
             onClick={handleDownload}
             disabled={busy}
-            className="flex-1 rounded-lg border py-2 disabled:opacity-50"
+            className={`${btnSecondary} flex-1`}
           >
             Download
           </button>
         </div>
-        <p className="mt-3 text-center text-xs text-neutral-400">
+        <p className="mt-3 text-center text-xs text-muted">
           On your phone, Share opens the share sheet so you can pick Instagram or Facebook Stories.
         </p>
       </div>

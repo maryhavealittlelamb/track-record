@@ -1,71 +1,197 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Nav from '../components/Nav'
-import { getFeed, searchProfiles } from '../lib/social'
+import Layout from '../components/Layout'
+import Avatar from '../components/Avatar'
+import FollowButton from '../components/FollowButton'
+import { Stars } from '../components/StarRating'
+import { btnPrimary, inputCls } from '../components/ui'
+import { timeAgo } from '../lib/text'
+import {
+  follow,
+  unfollow,
+  getDiscover,
+  getFeed,
+  getMyShelf,
+  getSuggestions,
+  searchProfiles,
+} from '../lib/social'
+
+function SuggestionCard({ person, following, onToggle }) {
+  const { profile, reason } = person
+  return (
+    <div className="flex w-56 shrink-0 flex-col items-center rounded-2xl border border-line bg-surface p-4 text-center">
+      <Link to={`/u/${profile.username}`} className="flex flex-col items-center">
+        <Avatar profile={profile} size={72} />
+        <span className="mt-3 max-w-full truncate font-semibold">{profile.username}</span>
+      </Link>
+      <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted">{reason}</p>
+      <FollowButton following={following} onToggle={onToggle} className="mt-3" />
+    </div>
+  )
+}
+
+function ReviewItem({ review, shelf }) {
+  const mine = shelf.get(String(review.album.id))
+  const alsoMine = mine !== undefined
+  return (
+    <article className="rounded-2xl border border-line bg-surface p-4">
+      <div className="flex items-center gap-3">
+        <Link to={`/u/${review.author?.username || ''}`} className="flex items-center gap-3">
+          <Avatar profile={review.author} size={36} />
+          <span className="font-semibold">{review.author?.username || 'unknown'}</span>
+        </Link>
+        <span className="text-sm text-muted">{timeAgo(review.updated_at)}</span>
+        {!review.is_public && (
+          <span className="ml-auto rounded-full border border-line px-2 py-0.5 text-xs text-muted">Friends</span>
+        )}
+      </div>
+
+      <Link to={`/r/${review.id}`} className="mt-3 flex gap-4">
+        <img src={review.album.cover} alt="" className="h-28 w-28 shrink-0 rounded-lg shadow" />
+        <div className="min-w-0">
+          <p className="font-display text-xl font-black leading-tight">{review.title || review.album.title}</p>
+          <p className="text-sm text-muted">
+            {review.album.title} by {review.album.artist}
+          </p>
+          <Stars value={review.rating} className="mt-1 block text-lg" />
+          {review.mood && <p className="mt-1 text-sm text-muted">Feeling {review.mood.toLowerCase()}</p>}
+        </div>
+      </Link>
+
+      {alsoMine && (
+        <p className="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-sm">
+          You reviewed this album too
+          {mine > 0 && review.rating > 0 && `. You gave it ${mine}★, they gave it ${review.rating}★.`}
+        </p>
+      )}
+    </article>
+  )
+}
 
 export default function Feed() {
-  const [items, setItems] = useState(null)
+  const [tab, setTab] = useState('following')
+  const [lists, setLists] = useState({ following: null, discover: null })
+  const [suggestions, setSuggestions] = useState(null)
+  const [shelf, setShelf] = useState(new Map())
+  const [followed, setFollowed] = useState(new Set())
   const [q, setQ] = useState('')
   const [people, setPeople] = useState(null)
 
   useEffect(() => {
-    getFeed().then(setItems).catch(() => setItems([]))
+    getSuggestions().then(setSuggestions).catch(() => setSuggestions([]))
+    getMyShelf().then(setShelf).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    const load = tab === 'following' ? getFeed : getDiscover
+    load()
+      .then((items) => setLists((l) => ({ ...l, [tab]: items })))
+      .catch(() => setLists((l) => ({ ...l, [tab]: [] })))
+  }, [tab])
+
+  async function toggleFollow(id) {
+    const was = followed.has(id)
+    const next = new Set(followed)
+    if (was) next.delete(id)
+    else next.add(id)
+    setFollowed(next)
+    try {
+      if (was) await unfollow(id)
+      else await follow(id)
+    } catch {
+      setFollowed(followed)
+    }
+  }
 
   async function handleSearch(e) {
     e.preventDefault()
     setPeople(await searchProfiles(q))
   }
 
-  return (
-    <div className="mx-auto max-w-3xl p-6">
-      <Nav />
+  const items = lists[tab]
+  const tabCls = (active) =>
+    `rounded-full px-5 py-2 text-sm font-semibold transition ${
+      active ? 'bg-fg text-bg' : 'border border-line bg-surface hover:bg-surface-2'
+    }`
 
-      <form onSubmit={handleSearch} className="flex gap-2">
+  return (
+    <Layout>
+      <h1 className="font-display text-4xl font-black tracking-tight">Feed</h1>
+
+      <form onSubmit={handleSearch} className="mt-6 flex gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Find friends by username..."
-          className="flex-1 rounded-lg border px-4 py-2 outline-none focus:border-neutral-900"
+          placeholder="Find friends by username"
+          aria-label="Find friends by username"
+          className={inputCls}
         />
-        <button className="rounded-lg bg-neutral-900 px-5 py-2 text-white">Search</button>
+        <button className={btnPrimary}>Search</button>
       </form>
 
       {people && (
-        <div className="mt-3 rounded-lg border p-3">
-          {people.length === 0 && <p className="text-sm text-neutral-500">No one found.</p>}
+        <div className="mt-3 rounded-2xl border border-line bg-surface p-2">
+          {people.length === 0 && <p className="p-3 text-sm text-muted">No one found with that username.</p>}
           {people.map((p) => (
-            <Link key={p.id} to={`/u/${p.username}`} className="block py-1">
-              <span className="font-semibold">@{p.username}</span>{' '}
-              <span className="text-sm text-neutral-500">{p.display_name}</span>
+            <Link key={p.id} to={`/u/${p.username}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-surface-2">
+              <Avatar profile={p} size={40} />
+              <span>
+                <span className="block font-semibold leading-tight">{p.username}</span>
+                {p.display_name && <span className="block text-sm text-muted">{p.display_name}</span>}
+              </span>
             </Link>
           ))}
         </div>
       )}
 
-      <h2 className="mb-4 mt-8 text-xl font-bold">From people you follow</h2>
-      {items === null && <p className="text-neutral-500">Loading...</p>}
-      {items?.length === 0 && (
-        <p className="text-neutral-500">
-          Nothing here yet. Follow a friend, and their public reviews will show up.
-        </p>
+      {suggestions?.length > 0 && (
+        <section className="mt-10" aria-labelledby="suggested-heading">
+          <h2 id="suggested-heading" className="font-display text-2xl font-black">
+            People you may know
+          </h2>
+          <p className="text-sm text-muted">Based on albums you've both reviewed and who your friends follow.</p>
+          <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+            {suggestions.map((s) => (
+              <SuggestionCard
+                key={s.profile.id}
+                person={s}
+                following={followed.has(s.profile.id)}
+                onToggle={() => toggleFollow(s.profile.id)}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
-      <div className="space-y-4">
+      <div className="mt-10 flex gap-2" role="tablist" aria-label="Feed">
+        <button role="tab" aria-selected={tab === 'following'} onClick={() => setTab('following')} className={tabCls(tab === 'following')}>
+          Following
+        </button>
+        <button role="tab" aria-selected={tab === 'discover'} onClick={() => setTab('discover')} className={tabCls(tab === 'discover')}>
+          Discover
+        </button>
+      </div>
+
+      <div className="mt-5 space-y-4">
+        {items === null && <p className="text-muted">Loading…</p>}
+
+        {items?.length === 0 && tab === 'following' && (
+          <div className="rounded-3xl border border-dashed border-line p-10 text-center">
+            <p className="font-display text-2xl font-black">Nothing here yet.</p>
+            <p className="mt-2 text-muted">Follow a few people and their reviews will appear here.</p>
+            <button type="button" onClick={() => setTab('discover')} className={`${btnPrimary} mt-5`}>
+              Browse Discover
+            </button>
+          </div>
+        )}
+        {items?.length === 0 && tab === 'discover' && (
+          <p className="text-muted">No public reviews from other people yet. Check back soon.</p>
+        )}
+
         {items?.map((r) => (
-          <Link key={r.id} to={`/r/${r.id}`} className="flex gap-4 rounded-lg border p-3 hover:bg-neutral-50">
-            <img src={r.album.cover} alt={r.album.title} className="h-24 w-24 rounded-lg" />
-            <div>
-              <p className="text-xs text-neutral-500">@{r.author?.username || 'unknown'}</p>
-              <p className="font-semibold leading-tight">{r.title || r.album.title}</p>
-              <p className="text-sm text-neutral-500">
-                {r.album.artist} {r.mood && `· ${r.mood}`}
-              </p>
-              <p className="text-amber-400">{'★'.repeat(r.rating)}</p>
-            </div>
-          </Link>
+          <ReviewItem key={r.id} review={r} shelf={shelf} />
         ))}
       </div>
-    </div>
+    </Layout>
   )
 }

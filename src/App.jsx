@@ -1,48 +1,62 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useSession } from './lib/useSession'
 import { getMyProfile } from './lib/social'
+import { AppContext } from './lib/AppContext'
+import Splash from './components/Splash'
 import Home from './pages/Home'
-import Editor from './pages/Editor'
 import Login from './pages/Login'
-import PublicReview from './pages/PublicReview'
 import Feed from './pages/Feed'
 import Profile from './pages/Profile'
+import EditProfile from './pages/EditProfile'
 import SetupProfile from './pages/SetupProfile'
+
+// The block editor is large, so these pages load only when opened.
+const Editor = lazy(() => import('./pages/Editor'))
+const PublicReview = lazy(() => import('./pages/PublicReview'))
 
 export default function App() {
   const session = useSession()
-  const [profile, setProfile] = useState(undefined)
   const userId = session?.user.id
+  const [loaded, setLoaded] = useState({ id: null, profile: null })
 
   useEffect(() => {
-    if (!userId) {
-      setProfile(null)
-      return
-    }
-    setProfile(undefined)
-    getMyProfile().then(setProfile).catch(() => setProfile(null))
+    if (!userId) return
+    getMyProfile()
+      .then((profile) => setLoaded({ id: userId, profile }))
+      .catch(() => setLoaded({ id: userId, profile: null }))
   }, [userId])
 
-  if (session === undefined) return <p className="p-6 text-neutral-500">Loading...</p>
+  // undefined = still loading, null = signed out or no username yet, object = ready
+  const profile = !userId ? null : loaded.id === userId ? loaded.profile : undefined
+  const setProfile = useCallback((p) => setLoaded({ id: userId, profile: p }), [userId])
+
+  const value = useMemo(() => ({ session, profile, setProfile }), [session, profile, setProfile])
+
+  if (session === undefined) return <Splash />
 
   // Wraps pages that need a login and a username.
   function guard(page) {
-    if (!session) return <Navigate to="/login" />
-    if (profile === undefined) return <p className="p-6 text-neutral-500">Loading...</p>
+    if (!session) return <Navigate to="/login" replace />
+    if (profile === undefined) return <Splash />
     if (!profile) return <SetupProfile onDone={setProfile} />
     return page
   }
 
   return (
-    <Routes>
-      <Route path="/r/:id" element={<PublicReview />} />
-      <Route path="/u/:username" element={<Profile session={session} />} />
-      <Route path="/login" element={session ? <Navigate to="/" /> : <Login />} />
-      <Route path="/" element={guard(<Home />)} />
-      <Route path="/feed" element={guard(<Feed />)} />
-      <Route path="/review/:id" element={guard(<Editor />)} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <AppContext.Provider value={value}>
+      <Suspense fallback={<Splash />}>
+        <Routes>
+          <Route path="/r/:id" element={<PublicReview />} />
+          <Route path="/u/:username" element={<Profile />} />
+          <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
+          <Route path="/" element={guard(<Home />)} />
+          <Route path="/feed" element={guard(<Feed />)} />
+          <Route path="/review/:id" element={guard(<Editor />)} />
+          <Route path="/settings/profile" element={guard(<EditProfile />)} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </AppContext.Provider>
   )
 }

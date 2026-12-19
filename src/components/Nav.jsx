@@ -1,24 +1,60 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { getMyProfile } from '../lib/social'
+import { useApp } from '../lib/AppContext'
+import Logo from './Logo'
+import Avatar from './Avatar'
+import ThemeToggle from './ThemeToggle'
+import { btnPrimary, btnSecondary, btnSmall } from './ui'
+
+const pill = ({ isActive }) =>
+  `inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+    isActive ? 'bg-fg text-bg' : 'border border-line bg-surface text-fg hover:bg-surface-2'
+  }`
 
 export default function Nav() {
-  const [profile, setProfile] = useState(null)
+  const { session, profile } = useApp()
+  const navigate = useNavigate()
 
-  useEffect(() => {
-    getMyProfile().then(setProfile).catch(() => {})
-  }, [])
+  async function logout() {
+    await supabase.auth.signOut()
+    navigate('/login')
+  }
 
   return (
-    <nav className="mb-6 flex flex-wrap items-center gap-4 border-b pb-3 text-sm">
-      <span className="font-bold">Track Record</span>
-      <Link to="/">My reviews</Link>
-      <Link to="/feed">Feed</Link>
-      {profile && <Link to={`/u/${profile.username}`}>@{profile.username}</Link>}
-      <button onClick={() => supabase.auth.signOut()} className="ml-auto text-neutral-500">
-        Sign out
-      </button>
-    </nav>
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
+        <Logo size={34} />
+
+        <nav aria-label="Main" className="ml-auto flex flex-wrap items-center gap-2">
+          {session ? (
+            <>
+              <NavLink to="/" end className={pill}>
+                Journal
+              </NavLink>
+              <NavLink to="/feed" className={pill}>
+                Feed
+              </NavLink>
+              {profile && (
+                <NavLink to={`/u/${profile.username}`} className={pill}>
+                  <Avatar profile={profile} size={22} />
+                  {profile.username}
+                </NavLink>
+              )}
+              <ThemeToggle />
+              <button type="button" onClick={logout} className={`${btnSecondary} ${btnSmall}`}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <ThemeToggle />
+              <Link to="/login" className={`${btnPrimary} ${btnSmall}`}>
+                Log in
+              </Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
   )
 }

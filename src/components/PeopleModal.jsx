@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Avatar from './Avatar'
+import FollowButton from './FollowButton'
+import { useApp } from '../lib/AppContext'
+import { follow, unfollow, getMyFollowingIds } from '../lib/social'
+
+// A popup list of people, used for "followers" and "following" on a profile.
+export default function PeopleModal({ title, load, onClose }) {
+  const { session } = useApp()
+  const myId = session?.user.id
+  const [people, setPeople] = useState(null)
+  const [mine, setMine] = useState(new Set())
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    load()
+      .then(setPeople)
+      .catch(() => setError('Could not load this list. Try again.'))
+    if (myId) getMyFollowingIds().then(setMine).catch(() => {})
+  }, [load, myId])
+
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function toggle(person) {
+    const was = mine.has(person.id)
+    const next = new Set(mine)
+    if (was) next.delete(person.id)
+    else next.add(person.id)
+    setMine(next)
+    try {
+      if (was) await unfollow(person.id)
+      else await follow(person.id)
+    } catch {
+      setMine(mine)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-3xl border border-line bg-surface sm:rounded-3xl"
+      >
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 className="font-display text-xl font-black">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-surface-2"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="overflow-y-auto p-2">
+          {error && <p className="p-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {!error && people === null && <p className="p-4 text-sm text-muted">Loading…</p>}
+          {people?.length === 0 && <p className="p-4 text-sm text-muted">No one here yet.</p>}
+
+          {people?.map((p) => (
+            <div key={p.id} className="flex items-center gap-3 rounded-2xl p-3 hover:bg-surface-2">
+              <Link to={`/u/${p.username}`} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar profile={p} size={44} />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{p.username}</span>
+                  {p.display_name && <span className="block truncate text-sm text-muted">{p.display_name}</span>}
+                </span>
+              </Link>
+              {myId && p.id !== myId && (
+                <FollowButton following={mine.has(p.id)} onToggle={() => toggle(p)} />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

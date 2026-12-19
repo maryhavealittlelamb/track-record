@@ -5,6 +5,8 @@ async function me() {
   return data.user
 }
 
+/* ---------- Profiles ---------- */
+
 export async function getMyProfile() {
   const u = await me()
   const { data, error } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle()
@@ -12,11 +14,23 @@ export async function getMyProfile() {
   return data
 }
 
-export async function createProfile(username, displayName) {
+export async function createProfile({ username, displayName = '', avatarUrl = '' }) {
+  const u = await me()
+  const { error } = await supabase.from('profiles').insert({
+    id: u.id,
+    username: username.toLowerCase(),
+    display_name: displayName,
+    avatar_url: avatarUrl,
+  })
+  if (error) throw error
+}
+
+export async function updateProfile({ displayName, bio, avatarUrl }) {
   const u = await me()
   const { error } = await supabase
     .from('profiles')
-    .insert({ id: u.id, username: username.toLowerCase(), display_name: displayName })
+    .update({ display_name: displayName, bio, avatar_url: avatarUrl })
+    .eq('id', u.id)
   if (error) throw error
 }
 
@@ -47,6 +61,15 @@ export async function searchProfiles(q) {
   return data
 }
 
+async function profilesByIds(ids) {
+  if (ids.length === 0) return []
+  const { data, error } = await supabase.from('profiles').select('*').in('id', ids)
+  if (error) throw error
+  return data
+}
+
+/* ---------- Following ---------- */
+
 export async function isFollowing(userId) {
   const u = await me()
   const { data } = await supabase
@@ -73,6 +96,13 @@ export async function unfollow(userId) {
   if (error) throw error
 }
 
+export async function getMyFollowingIds() {
+  const u = await me()
+  const { data, error } = await supabase.from('follows').select('following_id').eq('follower_id', u.id)
+  if (error) throw error
+  return new Set(data.map((r) => r.following_id))
+}
+
 export async function followCounts(userId) {
   const count = (col) =>
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq(col, userId)
@@ -80,42 +110,170 @@ export async function followCounts(userId) {
   return { followers: followers.count || 0, following: following.count || 0 }
 }
 
-export async function listPublicReviews(userId) {
+// Profiles in the same order as the follow rows (newest first).
+async function peopleFrom(rows, key) {
+  const profiles = await profilesByIds(rows.map((r) => r[key]))
+  const byId = Object.fromEntries(profiles.map((p) => [p.id, p]))
+  return rows.map((r) => byId[r[key]]).filter(Boolean)
+}
+
+export async function listFollowers(userId) {
   const { data, error } = await supabase
-    .from('reviews')
-    .select('id, album, title, rating, mood, updated_at')
-    .eq('user_id', userId)
-    .eq('is_public', true)
-    .order('updated_at', { ascending: false })
+    .from('follows')
+    .select('follower_id')
+    .eq('following_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) throw error
+  return peopleFrom(data, 'follower_id')
+}
+
+export async function listFollowing(userId) {
+  const { data, error } = await supabase
+    .from('follows')
+    .select('following_id')
+    .eq('follower_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) throw error
+  return peopleFrom(data, 'following_id')
+}
+
+/* ---------- Reviews on profiles and in feeds ---------- */
+
+const CARD_COLUMNS = 'id, user_id, album, title, rating, mood, is_public, friends_only, theme, frame, updated_at'
+
+// What someone's profile shows. Row Level Security decides which of these you may see:
+// everyone sees public ones, mutual followers also see friends-only ones, and you see all of yours.
+export async function listProfileReviews(userId, isMe) {
+  let query = supabase.from('reviews').select(CARD_COLUMNS).eq('user_id', userId)
+  if (!isMe) query = query.or('is_public.eq.true,friends_only.eq.true')
+  const { data, error } = await query.order('updated_at', { ascending: false })
   if (error) throw error
   return data
 }
 
-// Public reviews from the people you follow, newest first.
+async function withAuthors(reviews) {
+  const ids = [...new Set(reviews.map((r) => r.user_id))]
+  const profiles = await profilesByIds(ids)
+  const byId = Object.fromEntries(profiles.map((p) => [p.id, p]))
+  return reviews.map((r) => ({ ...r, author: byId[r.user_id] }))
+}
+
+// Reviews from the people you follow, newest first.
 export async function getFeed() {
-  const u = await me()
-  const { data: rows, error } = await supabase
-    .from('follows')
-    .select('following_id')
-    .eq('follower_id', u.id)
+  const following = [...(await getMyFollowingIds())]
+  if (following.length === 0) return []
+  const { data, error } = await supabase
+    .from('reviews')
+    .select(CARD_COLUMNS)
+    .in('user_id', following)
+    .or('is_public.eq.true,friends_only.eq.true')
+    .order('updated_at', { ascending: false })
+    .limit(50)
   if (error) throw error
+  return withAuthors(data)
+}
 
-  const ids = rows.map((r) => r.following_id)
-  if (ids.length === 0) return []
+// Public reviews from everyone else, newest first.
+export async function getDiscover() {
+  const u = await me()
+  const { data, error } = await supabase
+    .from('reviews')
+    .select(CARD_COLUMNS)
+    .eq('is_public', true)
+    .neq('user_id', u.id)
+    .order('updated_at', { ascending: false })
+    .limit(30)
+  if (error) throw error
+  return withAuthors(data)
+}
 
-  const [reviews, profiles] = await Promise.all([
-    supabase
+// Your own albums and ratings, keyed by album id, to spot matches in other people's reviews.
+export async function getMyShelf() {
+  const u = await me()
+  const { data, error } = await supabase.from('reviews').select('album, rating').eq('user_id', u.id)
+  if (error) throw error
+  return new Map(data.map((r) => [String(r.album.id), r.rating]))
+}
+
+/* ---------- People you may know ---------- */
+
+// Scores people you don't follow yet:
+//   rated an album you reviewed, within one star of you: 5 points
+//   reviewed an album you also reviewed: 3 points
+//   followed by someone you follow: 2 points each
+// If that finds too few people, newer members fill the list.
+export async function getSuggestions(limit = 8) {
+  const u = await me()
+  const following = await getMyFollowingIds()
+  const skip = new Set([u.id, ...following])
+  const found = new Map() // userId -> { score, reasons, via }
+
+  const entry = (id) => {
+    if (!found.has(id)) found.set(id, { score: 0, reasons: [], via: 0 })
+    return found.get(id)
+  }
+
+  const shelf = await getMyShelf()
+  if (shelf.size > 0) {
+    const { data: others } = await supabase
       .from('reviews')
-      .select('id, user_id, album, title, rating, mood, updated_at')
-      .in('user_id', ids)
-      // before: .eq('is_public', true)
-      .or('is_public.eq.true,friends_only.eq.true')
-      .order('updated_at', { ascending: false })
-      .limit(50),
-    supabase.from('profiles').select('id, username, display_name').in('id', ids),
-  ])
-  if (reviews.error) throw reviews.error
+      .select('user_id, album, rating')
+      .in('album->>id', [...shelf.keys()])
+      .eq('is_public', true)
+      .neq('user_id', u.id)
+      .limit(300)
+    for (const r of others || []) {
+      if (skip.has(r.user_id)) continue
+      const mine = shelf.get(String(r.album.id))
+      const close = mine > 0 && r.rating > 0 && Math.abs(mine - r.rating) <= 1
+      const e = entry(r.user_id)
+      e.score += close ? 5 : 3
+      e.reasons.push(close ? `Rated ${r.album.title} like you` : `Also reviewed ${r.album.title}`)
+    }
+  }
 
-  const byId = Object.fromEntries((profiles.data || []).map((p) => [p.id, p]))
-  return reviews.data.map((r) => ({ ...r, author: byId[r.user_id] }))
+  if (following.size > 0) {
+    const { data: second } = await supabase
+      .from('follows')
+      .select('following_id')
+      .in('follower_id', [...following])
+      .limit(500)
+    for (const r of second || []) {
+      if (skip.has(r.following_id)) continue
+      const e = entry(r.following_id)
+      e.score += 2
+      e.via += 1
+    }
+  }
+
+  const ranked = [...found.entries()].sort((a, b) => b[1].score - a[1].score).slice(0, limit)
+  const profiles = await profilesByIds(ranked.map(([id]) => id))
+  const byId = Object.fromEntries(profiles.map((p) => [p.id, p]))
+
+  const suggestions = ranked
+    .filter(([id]) => byId[id])
+    .map(([id, e]) => ({
+      profile: byId[id],
+      reason:
+        e.reasons[0] ||
+        (e.via > 1 ? `Followed by ${e.via} people you follow` : 'Followed by someone you follow'),
+    }))
+
+  if (suggestions.length < limit) {
+    const have = new Set(suggestions.map((s) => s.profile.id))
+    const { data: recent } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(30)
+    for (const p of recent || []) {
+      if (suggestions.length >= limit) break
+      if (skip.has(p.id) || have.has(p.id)) continue
+      suggestions.push({ profile: p, reason: 'New on Track Record' })
+    }
+  }
+
+  return suggestions
 }

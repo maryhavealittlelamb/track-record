@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { searchAlbums } from '../lib/itunes'
+import { btnPrimary, inputCls } from './ui'
 
 export default function AlbumSearch({ onPick }) {
   const [term, setTerm] = useState('')
-  const [results, setResults] = useState([])
+  const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -15,7 +16,7 @@ export default function AlbumSearch({ onPick }) {
     try {
       setResults(await searchAlbums(term))
     } catch {
-      setError('Could not search right now. Try again.')
+      setError('Could not search right now. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -27,28 +28,30 @@ export default function AlbumSearch({ onPick }) {
         <input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="Search an album or artist..."
-          className="flex-1 rounded-lg border border-neutral-300 px-4 py-2 outline-none focus:border-neutral-900"
+          placeholder="Search an album or artist"
+          aria-label="Search an album or artist"
+          className={inputCls}
         />
-        <button className="rounded-lg bg-neutral-900 px-5 py-2 text-white">
-          Search
+        <button className={btnPrimary} disabled={loading}>
+          {loading ? 'Searching…' : 'Search'}
         </button>
       </form>
 
-      {loading && <p className="mt-4 text-neutral-500">Searching...</p>}
-      {error && <p className="mt-4 text-red-600">{error}</p>}
+      {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {results?.length === 0 && <p className="mt-6 text-muted">No albums found. Try the artist's name.</p>}
 
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-        {results.map((a) => (
-          <button
-            key={a.id}
-            onClick={() => onPick(a)}
-            className="text-left transition hover:-translate-y-1"
-          >
-            <img src={a.cover} alt={a.title} className="aspect-square w-full rounded-lg shadow" />
+      <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4">
+        {results?.map((a) => (
+          <button key={a.id} type="button" onClick={() => onPick(a)} className="group text-left">
+            <img
+              src={a.cover}
+              alt=""
+              className="aspect-square w-full rounded-lg shadow-md transition group-hover:-translate-y-1"
+            />
             <p className="mt-2 text-sm font-semibold leading-tight">{a.title}</p>
-            <p className="text-xs text-neutral-500">
-              {a.artist} {a.year && `· ${a.year}`}
+            <p className="text-xs text-muted">
+              {a.artist}
+              {a.year && `, ${a.year}`}
             </p>
           </button>
         ))}

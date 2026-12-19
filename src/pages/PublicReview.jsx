@@ -5,12 +5,17 @@ import { BlockNoteView } from '@blocknote/mantine'
 import '@blocknote/core/fonts/inter.css'
 import '@blocknote/mantine/style.css'
 
+import Layout from '../components/Layout'
 import ThemedCard from '../components/ThemedCard'
+import Avatar from '../components/Avatar'
+import Splash from '../components/Splash'
+import { btnSecondary, btnSmall } from '../components/ui'
 import { getTheme } from '../lib/themes'
 import { getReview } from '../lib/reviews'
 import { getProfileById } from '../lib/social'
+import { useApp } from '../lib/AppContext'
 
-function ReviewView({ review, author }) {
+function ReviewView({ review, author, isOwner }) {
   const editor = useCreateBlockNote({
     initialContent: review.content?.length ? review.content : undefined,
   })
@@ -18,21 +23,35 @@ function ReviewView({ review, author }) {
   const t = getTheme(review.theme)
 
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <Link to="/" className="text-sm text-neutral-500">← Track Record</Link>
-      {author && (
-        <Link to={`/u/${author.username}`} className="mt-2 block text-sm text-neutral-500">
-          Review by @{author.username}
-        </Link>
-      )}
+    <Layout>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {author ? (
+          <Link to={`/u/${author.username}`} className="inline-flex items-center gap-3 rounded-full">
+            <Avatar profile={author} size={40} />
+            <span>
+              <span className="block text-xs text-muted">Review by</span>
+              <span className="block font-semibold leading-tight">@{author.username}</span>
+            </span>
+          </Link>
+        ) : (
+          <span />
+        )}
+        {isOwner && (
+          <Link to={`/review/${review.id}`} className={`${btnSecondary} ${btnSmall}`}>
+            Edit review
+          </Link>
+        )}
+      </div>
 
-      <div className="mt-4">
-        <ThemedCard theme={review.theme} font={review.font} banner={review.banner}>
+      <div className="py-3">
+        <ThemedCard theme={review.theme} font={review.font} frame={review.frame} banner={review.banner}>
           <div className="flex flex-col gap-5 sm:flex-row">
             <img src={album.cover} alt={album.title} className="h-36 w-36 rounded-lg shadow-lg" />
             <div className="flex flex-col justify-end">
               <p className="text-sm" style={{ color: t.sub }}>
-                {album.artist} · {album.year} · {album.genre}
+                {album.artist}
+                {album.year && `, ${album.year}`}
+                {album.genre && `, ${album.genre}`}
               </p>
               <h1 className="text-2xl font-bold">{album.title}</h1>
               <p className="text-3xl" style={{ color: t.accent }}>{'★'.repeat(review.rating)}</p>
@@ -54,12 +73,13 @@ function ReviewView({ review, author }) {
           </div>
         </ThemedCard>
       </div>
-    </div>
+    </Layout>
   )
 }
 
 export default function PublicReview() {
   const { id } = useParams()
+  const { session } = useApp()
   const [state, setState] = useState({ loading: true, review: null, author: null })
 
   useEffect(() => {
@@ -71,14 +91,23 @@ export default function PublicReview() {
       .catch(() => setState({ loading: false, review: null, author: null }))
   }, [id])
 
-  if (state.loading) return <p className="p-6 text-neutral-500">Loading...</p>
-  if (!state.review)
+  if (state.loading) return <Splash label="Opening review" />
+
+  if (!state.review) {
     return (
-      <div className="p-6 text-neutral-500">
-        <p>This review doesn't exist or isn't shared with you.</p>
-        <Link to="/login" className="mt-2 inline-block underline">Sign in</Link>
-        <span> if it's a friends-only review.</span>
-      </div>
+      <Layout>
+        <div className="rounded-3xl border border-dashed border-line p-10 text-center">
+          <p className="font-display text-2xl font-black">This review isn't available.</p>
+          <p className="mt-2 text-muted">
+            It may have been deleted, or it's shared with friends only.
+            {!session && ' If a friend sent you this link, log in and open it again.'}
+          </p>
+        </div>
+      </Layout>
     )
-  return <ReviewView review={state.review} author={state.author} />
+  }
+
+  return (
+    <ReviewView review={state.review} author={state.author} isOwner={session?.user.id === state.review.user_id} />
+  )
 }

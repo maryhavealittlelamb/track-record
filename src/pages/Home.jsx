@@ -1,65 +1,100 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Layout from '../components/Layout'
+import { Stars } from '../components/StarRating'
+import { btnPrimary } from '../components/ui'
 import { listMyReviews, deleteReview } from '../lib/reviews'
-import { supabase } from '../lib/supabase'
-import Nav from '../components/Nav'
+
+const VISIBILITY = (r) => (r.is_public ? 'Public' : r.friends_only ? 'Friends' : 'Private')
 
 export default function Home() {
   const [reviews, setReviews] = useState(null)
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
-    listMyReviews().then(setReviews).catch(() => setReviews([]))
+    listMyReviews()
+      .then(setReviews)
+      .catch(() => {
+        setError('Could not load your reviews. Check your connection and refresh.')
+        setReviews([])
+      })
   }, [])
 
   async function remove(id) {
-    if (!confirm('Delete this review?')) return
-    await deleteReview(id)
-    setReviews((list) => list.filter((r) => r.id !== id))
+    if (!confirm('Delete this review? This cannot be undone.')) return
+    try {
+      await deleteReview(id)
+      setReviews((list) => list.filter((r) => r.id !== id))
+    } catch (e) {
+      alert('Could not delete: ' + e.message)
+    }
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
-      <Nav />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Track Record</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={() => navigate(`/review/${crypto.randomUUID()}`)}
-            className="rounded-lg bg-neutral-900 px-5 py-2 text-white"
-          >
-            + New review
-          </button>
+    <Layout wide>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-5xl font-black tracking-tight sm:text-6xl">Track Record</h1>
+          <p className="mt-2 text-muted">
+            {reviews === null
+              ? 'Loading your journal…'
+              : reviews.length === 0
+                ? 'Your journal is empty.'
+                : `${reviews.length} album${reviews.length === 1 ? '' : 's'} in your journal.`}
+          </p>
         </div>
+        <button type="button" onClick={() => navigate(`/review/${crypto.randomUUID()}`)} className={btnPrimary}>
+          New review
+        </button>
       </header>
 
-      {reviews === null && <p className="mt-16 text-center text-neutral-500">Loading...</p>}
-      {reviews?.length === 0 && (
-        <p className="mt-16 text-center text-neutral-500">
-          No reviews yet. Start with the album you can't stop playing.
+      {error && (
+        <p role="alert" className="mt-6 rounded-xl bg-red-100 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+          {error}
         </p>
       )}
 
-      <div className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-3">
+      {reviews?.length === 0 && !error && (
+        <div className="mt-16 rounded-3xl border border-dashed border-line p-12 text-center">
+          <p className="font-display text-2xl font-black">Start with the album you can't stop playing.</p>
+          <p className="mt-2 text-muted">Search for it, rate it, and write down why it stays with you.</p>
+          <button
+            type="button"
+            onClick={() => navigate(`/review/${crypto.randomUUID()}`)}
+            className={`${btnPrimary} mt-6`}
+          >
+            Write your first review
+          </button>
+        </div>
+      )}
+
+      <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
         {reviews?.map((r) => (
           <div key={r.id} className="group relative">
-            <Link to={`/review/${r.id}`}>
-              <img src={r.album.cover} alt={r.album.title} className="aspect-square w-full rounded-lg shadow" />
-              <p className="mt-2 font-semibold leading-tight">{r.title || r.album.title}</p>
-              <p className="text-sm text-neutral-500">
-                {r.album.artist} {r.is_public ? '· 🌐' : r.friends_only ? '· 👥' : ''}
+            <Link to={`/review/${r.id}`} className="block">
+              <img
+                src={r.album.cover}
+                alt=""
+                className="aspect-square w-full rounded-lg shadow-md transition group-hover:-translate-y-1"
+              />
+              <p className="mt-3 font-display text-lg font-black leading-tight">{r.title || r.album.title}</p>
+              <p className="text-sm text-muted">{r.album.artist}</p>
+              <p className="mt-1 flex items-center gap-2 text-sm">
+                <Stars value={r.rating} />
+                <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">{VISIBILITY(r)}</span>
               </p>
-              <p className="text-amber-400">{'★'.repeat(r.rating)}</p>
             </Link>
             <button
+              type="button"
               onClick={() => remove(r.id)}
-              className="absolute right-2 top-2 hidden rounded bg-white/90 px-2 py-1 text-xs group-hover:block"
+              className="absolute right-2 top-2 rounded-full bg-bg/90 px-3 py-1 text-xs font-semibold opacity-100 shadow focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
             >
               Delete
             </button>
           </div>
         ))}
       </div>
-    </div>
+    </Layout>
   )
 }
