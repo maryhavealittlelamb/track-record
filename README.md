@@ -1,16 +1,22 @@
-# React + Vite
+# 💿 Track Record
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A journal for album reviews. Search any album, write a styled, Notion-like review with images, and share it with friends or on your Instagram and Facebook stories.
 
-Currently, two official plugins are available:
+**Live site:** https://YOUR-USERNAME.github.io/track-record/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Album search with cover art (iTunes Search API)
+- Block editor with headings, quotes, and images (BlockNote)
+- Ratings, moods, per-review themes, fonts, and cover banners
+- Private, friends-only, or public reviews with shareable links
+- Profiles, following, and a feed of reviews from people you follow
+- Story-card generator (1080×1920) with the native share sheet on mobile
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech stack
 
-## Expanding the Oxlint configuration
+React, Vite, Tailwind CSS, BlockNote, Supabase (auth, Postgres, storage), html-to-image, GitHub Pages
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Notes
+
+Only the publishable key is used in the browser. Row Level Security controls all data access.
