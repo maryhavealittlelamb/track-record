@@ -29,3 +29,30 @@ export async function lookupAlbum(id) {
     cover: a.artworkUrl100.replace('100x100bb', '600x600bb'),
   }
 }
+
+const trackCache = new Map()
+
+// The songs on an album that have a 30-second preview, in track order.
+export async function lookupTracks(albumId) {
+  const key = String(albumId)
+  if (trackCache.has(key)) return trackCache.get(key)
+
+  const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(albumId)}&entity=song`)
+  if (!res.ok) throw new Error('Could not load tracks')
+  const data = await res.json()
+
+  const tracks = (data.results || [])
+    .filter((r) => r.wrapperType === 'track' && r.previewUrl)
+    .map((r) => ({
+      id: r.trackId,
+      name: r.trackName,
+      number: r.trackNumber,
+      disc: r.discNumber || 1,
+      durationMs: r.trackTimeMillis || 0,
+      previewUrl: r.previewUrl,
+    }))
+    .sort((a, b) => a.disc - b.disc || a.number - b.number)
+
+  trackCache.set(key, tracks)
+  return tracks
+}

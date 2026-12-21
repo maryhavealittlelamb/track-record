@@ -5,6 +5,7 @@ import RatingBars from '../components/RatingBars'
 import ReviewRow from '../components/ReviewRow'
 import SectionTitle from '../components/SectionTitle'
 import Splash from '../components/Splash'
+import TrackPreview from '../components/TrackPreview'
 import { Stars } from '../components/StarRating'
 import { btnPrimary, btnSecondary, selectCls } from '../components/ui'
 import { useApp } from '../lib/AppContext'
@@ -131,6 +132,11 @@ function AlbumView({ id }) {
           </div>
         </div>
       </section>
+
+    <section className="mt-12" aria-label="Listen">
+        <SectionTitle>Listen</SectionTitle>
+        <TrackPreview albumId={album.id} />
+    </section>
 
       <section className="mt-12" aria-label="Reviews">
         <SectionTitle

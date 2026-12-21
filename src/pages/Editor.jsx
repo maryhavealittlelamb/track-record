@@ -11,6 +11,7 @@ import StarRating from '../components/StarRating'
 import ShareModal from '../components/ShareModal'
 import ThemedCard from '../components/ThemedCard'
 import Splash from '../components/Splash'
+import TrackPreview from '../components/TrackPreview'
 import { btnPrimary, btnSecondary, btnGhost, selectCls } from '../components/ui'
 import { THEMES, FONTS, getTheme } from '../lib/themes'
 import { FRAME_NAMES } from '../lib/frames'
@@ -73,6 +74,7 @@ function ReviewForm({ initial }) {
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showShare, setShowShare] = useState(false)
+  const [listen, setListen] = useState(false)
   // A brand-new review that already has an album (picked on an album page) is unsaved from the start.
   const [dirty, setDirty] = useState(Boolean(initial.album) && !initial.created_at)
   const firstRender = useRef(true)
@@ -235,6 +237,17 @@ function ReviewForm({ initial }) {
         </ThemedCard>
       </div>
       <p className="mt-2 text-xs text-muted">Tip: type "/" in the editor for headings, quotes, and images.</p>
+      
+      <div className="mt-4">
+        <button type="button" onClick={() => setListen((v) => !v)} aria-expanded={listen} className={btnSecondary}>
+          {listen ? 'Hide previews' : 'Listen while you write'}
+        </button>
+        {listen && (
+          <div className="mt-3 rounded-2xl border border-line bg-surface p-4">
+            <TrackPreview albumId={album.id} />
+          </div>
+        )}
+      </div>
 
       {/* 2. Then design it and choose who sees it */}
       <section

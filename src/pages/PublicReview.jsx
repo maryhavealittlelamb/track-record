@@ -8,8 +8,10 @@ import '@blocknote/mantine/style.css'
 import Layout from '../components/Layout'
 import ThemedCard from '../components/ThemedCard'
 import Avatar from '../components/Avatar'
+import SectionTitle from '../components/SectionTitle'
 import Splash from '../components/Splash'
 import TagLink from '../components/TagLink'
+import TrackPreview from '../components/TrackPreview'
 import { btnSecondary, btnSmall } from '../components/ui'
 import { getTheme } from '../lib/themes'
 import { getReview } from '../lib/reviews'
@@ -82,7 +84,7 @@ function ReviewView({ review, author, isOwner }) {
             ))}
           </ul>
         )}
-        
+
           
           <div className="mt-6">
             <BlockNoteView editor={editor} editable={false} theme={t.dark ? 'dark' : 'light'} />
@@ -119,8 +121,12 @@ export default function PublicReview() {
             {!session && ' If a friend sent you this link, log in and open it again.'}
           </p>
         </div>
-        <p className="mt-4">
+        <p className="mt-6">
           <Link to={`/album/${album.id}`} className="font-semibold text-accent">
+            <section aria-label="Listen" className="mt-8">
+              <SectionTitle>Listen</SectionTitle>
+              <TrackPreview albumId={album.id} />
+            </section>
             See every review of {album.title}
           </Link>
         </p>
