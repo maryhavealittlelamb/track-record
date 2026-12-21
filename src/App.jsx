@@ -4,12 +4,14 @@ import { useSession } from './lib/useSession'
 import { getMyProfile } from './lib/social'
 import { AppContext } from './lib/AppContext'
 import Splash from './components/Splash'
+import AlbumPage from './pages/AlbumPage'
 import Home from './pages/Home'
 import Login from './pages/Login'
-import Feed from './pages/Feed'
+import Journal from './pages/Journal'
 import Profile from './pages/Profile'
 import EditProfile from './pages/EditProfile'
 import SetupProfile from './pages/SetupProfile'
+import TagPage from './pages/TagPage'
 
 // The block editor is large, so these pages load only when opened.
 const Editor = lazy(() => import('./pages/Editor'))
@@ -49,9 +51,12 @@ export default function App() {
         <Routes>
           <Route path="/r/:id" element={<PublicReview />} />
           <Route path="/u/:username" element={<Profile />} />
+          <Route path="/album/:id" element={<AlbumPage />} />
+          <Route path="/tag/:tag" element={<TagPage />} />
           <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
           <Route path="/" element={guard(<Home />)} />
-          <Route path="/feed" element={guard(<Feed />)} />
+          <Route path="/journal" element={guard(<Journal />)} />
+          <Route path="/feed" element={<Navigate to="/" replace />} />
           <Route path="/review/:id" element={guard(<Editor />)} />
           <Route path="/settings/profile" element={guard(<EditProfile />)} />
           <Route path="*" element={<Navigate to="/" replace />} />

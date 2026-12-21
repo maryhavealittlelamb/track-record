@@ -94,6 +94,60 @@ function GildedCorner({ style }) {
   )
 }
 
+function Heart({ size, color, style }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={style}
+    >
+      <path
+        d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.8 1.2 5.6 3.3C13.8 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"
+        fill={color}
+      />
+    </svg>
+  )
+}
+
+function Record({ size, style }) {
+  return (
+    <svg
+      viewBox="0 0 200 200"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={style}
+    >
+      <circle cx="100" cy="100" r="99" fill="#08080e" stroke="#2c2f44" />
+      {[86, 76, 66, 56, 46].map((r) => (
+        <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#fff" strokeOpacity=".09" />
+      ))}
+      <path d="M100 100L168 36A99 99 0 0 1 188 70Z" fill="#fff" fillOpacity=".05" />
+      <circle cx="100" cy="100" r="30" fill="#2b47f5" />
+      <circle cx="100" cy="100" r="5" fill="#08080e" />
+    </svg>
+  )
+}
+
+function Moon({ style }) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      width="46"
+      height="46"
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={style}
+    >
+      <path d="M26 5a15 15 0 1 0 9 24A13 13 0 0 1 26 5z" fill="#ffe9a8" />
+    </svg>
+  )
+}
+
 /* ---------- The frames ---------- */
 
 export function FrameWrap({ frame, accent = '#2b47f5', children }) {
@@ -245,6 +299,185 @@ export function FrameWrap({ frame, accent = '#2b47f5', children }) {
           <Sparkle size={36} color={accent} style={{ bottom: -16, right: -12 }} />
           <Sparkle size={18} color={accent} style={{ bottom: 12, left: -6 }} />
           <Sparkle size={22} color={accent} style={{ top: '48%', right: -12 }} />
+          {children}
+        </div>
+      )
+
+        case 'Polaroid':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(14px, 3.5vw, 20px) clamp(14px, 3.5vw, 20px) clamp(46px, 10vw, 62px)',
+            background: '#fdfdfb',
+            boxShadow: '0 16px 32px rgba(0,0,0,.3), 0 2px 4px rgba(0,0,0,.14)',
+          }}
+        >
+          {children}
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              bottom: 12,
+              left: 0,
+              right: 0,
+              textAlign: 'center',
+              fontFamily: 'Caveat, cursive',
+              fontSize: 24,
+              color: '#555',
+            }}
+          >
+            now playing ♪
+          </span>
+        </div>
+      )
+
+    case 'Vinyl':
+      return (
+        <div
+          className="relative overflow-hidden"
+          style={{
+            padding: 'clamp(16px, 4vw, 26px)',
+            borderRadius: 22,
+            background: 'linear-gradient(145deg,#171a2b,#0b0c15)',
+            boxShadow: '0 16px 36px rgba(0,0,0,.42)',
+          }}
+        >
+          <Record size={250} style={{ top: -116, right: -116 }} />
+          <Record size={210} style={{ bottom: -104, left: -104, transform: 'rotate(40deg)' }} />
+          <div className="relative">{children}</div>
+        </div>
+      )
+
+    case 'Postage stamp': {
+      // Page-coloured dots bite into the paper's edge to make the perforation.
+      const dots = {
+        position: 'absolute',
+        backgroundImage: 'radial-gradient(circle at 7px 7px, var(--bg) 4.5px, transparent 5px)',
+        backgroundSize: '14px 14px',
+      }
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(20px, 5vw, 30px)',
+            background: '#fffdf6',
+            boxShadow: 'inset 0 0 0 9px #fffdf6, inset 0 0 0 10px #d9cfb6',
+          }}
+        >
+          <span aria-hidden="true" style={{ ...dots, top: -7, left: 0, right: 0, height: 14, backgroundRepeat: 'repeat-x' }} />
+          <span aria-hidden="true" style={{ ...dots, bottom: -7, left: 0, right: 0, height: 14, backgroundRepeat: 'repeat-x' }} />
+          <span aria-hidden="true" style={{ ...dots, left: -7, top: 0, bottom: 0, width: 14, backgroundRepeat: 'repeat-y' }} />
+          <span aria-hidden="true" style={{ ...dots, right: -7, top: 0, bottom: 0, width: 14, backgroundRepeat: 'repeat-y' }} />
+          {children}
+        </div>
+      )
+    }
+
+    case 'Ticket stub':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(22px, 5vw, 32px) clamp(26px, 6.5vw, 42px)',
+            background:
+              'radial-gradient(circle at 0 50%, var(--bg) 16px, transparent 16.5px), radial-gradient(circle at 100% 50%, var(--bg) 16px, transparent 16.5px), #f2e2bf',
+            outline: '2px dashed rgba(90,60,20,.38)',
+            outlineOffset: -10,
+          }}
+        >
+          {children}
+        </div>
+      )
+
+    case 'Neon':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(16px, 4vw, 24px)',
+            borderRadius: 18,
+            background: '#0a0a12',
+            border: '2px solid #ff5ce1',
+            boxShadow:
+              '0 0 10px #ff5ce1, 0 0 30px rgba(255,92,225,.6), inset 0 0 14px rgba(255,92,225,.45), 0 0 64px rgba(0,229,255,.28)',
+          }}
+        >
+          {children}
+        </div>
+      )
+
+    case 'Candy stripe':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(12px, 3vw, 18px)',
+            borderRadius: 8,
+            background: 'repeating-linear-gradient(45deg,#ff5d8f 0 14px,#fff7fa 14px 28px)',
+            boxShadow: '0 12px 28px rgba(0,0,0,.2)',
+          }}
+        >
+          {children}
+        </div>
+      )
+
+    case 'Checkerboard':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(14px, 3.5vw, 22px)',
+            background: 'conic-gradient(#14141a 25%, #f4f4ef 0 50%, #14141a 0 75%, #f4f4ef 0) 0 0 / 32px 32px',
+            boxShadow: '0 12px 30px rgba(0,0,0,.3)',
+          }}
+        >
+          {children}
+        </div>
+      )
+
+    case 'Night sky':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(18px, 4.5vw, 28px)',
+            borderRadius: 18,
+            background: [
+              'radial-gradient(1.5px 1.5px at 18px 22px, #fff 99%, transparent)',
+              'radial-gradient(1px 1px at 70px 60px, #cfd8ff 99%, transparent)',
+              'radial-gradient(2px 2px at 110px 28px, #fff 99%, transparent)',
+              'radial-gradient(1px 1px at 40px 98px, #fff 99%, transparent)',
+              'radial-gradient(1.5px 1.5px at 96px 110px, #ffe9a8 99%, transparent)',
+              'linear-gradient(160deg,#101a4a,#1b1440 60%,#2a1650)',
+            ].join(','),
+            backgroundSize: '130px 130px, 130px 130px, 130px 130px, 130px 130px, 130px 130px, auto',
+            boxShadow: '0 14px 34px rgba(10,10,60,.45)',
+          }}
+        >
+          <Moon style={{ top: -8, right: 22 }} />
+          {children}
+        </div>
+      )
+
+    case 'Hearts':
+      return (
+        <div
+          className="relative"
+          style={{
+            padding: 'clamp(16px, 4vw, 26px)',
+            borderRadius: 26,
+            background: '#fff0f5',
+            border: '3px solid #ff7aa8',
+            boxShadow: '0 12px 28px rgba(220,60,110,.25)',
+          }}
+        >
+          <Heart size={38} color="#ff5c8a" style={{ top: -18, left: -12, transform: 'rotate(-18deg)' }} />
+          <Heart size={24} color="#ff9ab8" style={{ top: -10, left: 30, transform: 'rotate(10deg)' }} />
+          <Heart size={30} color="#f43f6e" style={{ top: -14, right: -10, transform: 'rotate(18deg)' }} />
+          <Heart size={40} color="#ff7aa8" style={{ bottom: -18, right: 24, transform: 'rotate(-10deg)' }} />
+          <Heart size={26} color="#ff5c8a" style={{ bottom: -10, left: -10, transform: 'rotate(22deg)' }} />
+          <Heart size={20} color="#ffb3c8" style={{ top: '46%', right: -10, transform: 'rotate(-14deg)' }} />
           {children}
         </div>
       )

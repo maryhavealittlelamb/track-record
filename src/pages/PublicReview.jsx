@@ -9,6 +9,7 @@ import Layout from '../components/Layout'
 import ThemedCard from '../components/ThemedCard'
 import Avatar from '../components/Avatar'
 import Splash from '../components/Splash'
+import TagLink from '../components/TagLink'
 import { btnSecondary, btnSmall } from '../components/ui'
 import { getTheme } from '../lib/themes'
 import { getReview } from '../lib/reviews'
@@ -68,6 +69,21 @@ function ReviewView({ review, author, isOwner }) {
             </span>
           )}
 
+        {review.tags?.length > 0 && (
+          <ul aria-label="Tags" className="mt-3 flex flex-wrap gap-2">
+            {review.tags.map((tag) => (
+              <li key={tag}>
+                <TagLink
+                  tag={tag}
+                  className="inline-block rounded-full border px-3 py-1 text-sm"
+                  style={{ borderColor: t.sub, color: t.sub }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        
+          
           <div className="mt-6">
             <BlockNoteView editor={editor} editable={false} theme={t.dark ? 'dark' : 'light'} />
           </div>
@@ -103,11 +119,17 @@ export default function PublicReview() {
             {!session && ' If a friend sent you this link, log in and open it again.'}
           </p>
         </div>
+        <p className="mt-4">
+          <Link to={`/album/${album.id}`} className="font-semibold text-accent">
+            See every review of {album.title}
+          </Link>
+        </p>
       </Layout>
     )
   }
 
   return (
     <ReviewView review={state.review} author={state.author} isOwner={session?.user.id === state.review.user_id} />
+    
   )
 }

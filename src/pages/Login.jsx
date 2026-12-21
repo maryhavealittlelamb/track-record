@@ -5,13 +5,13 @@ import ThemeToggle from '../components/ThemeToggle'
 import { btnPrimary, btnSecondary, inputCls } from '../components/ui'
 
 // A large record turning slowly behind the headline.
-function BigRecord() {
+function BigRecord({ className = ''}) {
   const rings = Array.from({ length: 21 }, (_, i) => 190 + i * 14)
   return (
     <svg
       viewBox="0 0 1000 1000"
       aria-hidden="true"
-      className="spin-slow pointer-events-none absolute -bottom-[30%] -right-[30%] w-[92%]"
+      className={`spin-slow pointer-events-none absolute ${className}`}
     >
       <circle cx="500" cy="500" r="490" fill="#0a0c18" />
       {rings.map((r, i) => (
@@ -43,7 +43,11 @@ export default function Login() {
     setMessage(null)
     const { data, error } = signingIn
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signUp({ 
+        email, 
+        password,
+      options: {emailRedirectTo:'$ window.location.origin${window.location.pathname}'},
+    })
 
     if (error) setMessage({ kind: 'error', text: error.message })
     else if (!signingIn && !data.session) {
@@ -69,14 +73,27 @@ export default function Login() {
             Write reviews that look the way the music feels, then share them with friends and on your stories.
           </p>
         </div>
-        <BigRecord />
+        <BigRecord className="-bottom-[30%] -right-[30%] w-[92%]" />
       </aside>
 
-      <main className="relative flex items-center justify-center px-5 py-16 sm:px-10">
-        <ThemeToggle className="absolute right-5 top-5" />
+      <main className="relative flex items-center justify-center px-5 py-8 sm:px-10 lg:py-16">
+        <div className="absolute right-5 top-5 hidden lg:block">
+          <ThemeToggle />
+        </div>
 
         <div className="w-full max-w-sm">
-          <Logo size={44} className="mb-10 lg:hidden" />
+          {/* Phones and tablets: the same turning record, in a banner above the form */}
+          <div className="relative mb-8 h-48 overflow-hidden rounded-3xl bg-[#2236d8] p-5 text-white dark:bg-[#0f1433] lg:hidden">
+            <Logo size={34} className="relative z-10 !text-white" />
+            <p className="relative z-10 mt-5 max-w-[14rem] font-display text-2xl font-black leading-tight tracking-tight">
+              Every album you've loved, kept in your own words.
+            </p>
+            <BigRecord className="-bottom-24 -right-16 w-72" />
+
+          <div className="absolute right-4 top-4 z-10">
+            <ThemeToggle />
+          </div>
+        </div>
 
           <h1 className="font-display text-4xl font-black tracking-tight">
             {signingIn ? 'Welcome back' : 'Create your account'}

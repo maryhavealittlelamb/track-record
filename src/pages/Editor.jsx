@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, Link, Navigate } from 'react-router-dom'
+import { useParams, useLocation, Link, Navigate } from 'react-router-dom'
 import { useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/mantine'
 import '@blocknote/core/fonts/inter.css'
@@ -26,9 +26,9 @@ const VISIBILITY_HELP = {
   public: 'Anyone with the link can read this.',
 }
 
-const blank = (id) => ({
+const blank = (id, album = null) => ({
   id,
-  album: null,
+  album,
   title: '',
   rating: 0,
   mood: '',
@@ -73,9 +73,11 @@ function ReviewForm({ initial }) {
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showShare, setShowShare] = useState(false)
-  const [dirty, setDirty] = useState(false)
+  // A brand-new review that already has an album (picked on an album page) is unsaved from the start.
+  const [dirty, setDirty] = useState(Boolean(initial.album) && !initial.created_at)
   const firstRender = useRef(true)
   const coverInput = useRef(null)
+  const designRef = useRef(null)
 
   // Anything besides the editor body marks the review as changed.
   useEffect(() => {
@@ -155,10 +157,12 @@ function ReviewForm({ initial }) {
     if (dirty && !confirm('You have unsaved changes. Leave without saving?')) e.preventDefault()
   }
 
+    const status = dirty ? 'Unsaved changes' : saved ? 'Saved ✓' : 'All changes saved'
+
   if (!album) {
     return (
       <Layout wide>
-        <Link to="/" onClick={confirmLeave} className="text-sm text-muted hover:text-fg">
+        <Link to="/journal" onClick={confirmLeave} className="text-sm text-muted hover:text-fg">
           ← Back to journal
         </Link>
         <h1 className="mb-6 mt-3 font-display text-4xl font-black tracking-tight">Pick an album</h1>
@@ -168,85 +172,22 @@ function ReviewForm({ initial }) {
   }
 
   return (
-    <Layout>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to="/" onClick={confirmLeave} className="text-sm text-muted hover:text-fg">
+    <Layout hideTabs>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/journal" onClick={confirmLeave} className="text-sm text-muted hover:text-fg">
           ← Back to journal
         </Link>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setAlbum(null)} className={btnGhost}>
-            Change album
-          </button>
-          <button type="button" onClick={() => setShowShare(true)} className={btnSecondary}>
-            Share
-          </button>
-          <button type="button" onClick={handleSave} disabled={saving} className={btnPrimary}>
-            {saving ? 'Saving…' : saved ? 'Saved ✓' : dirty ? 'Save changes' : 'Save'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => designRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className={btnGhost}
+        >
+          Design options ↓
+        </button>
       </div>
 
-      <section aria-label="Customize this review" className="mt-5 space-y-5 rounded-2xl border border-line bg-surface p-5">
-        <Group label="Theme">
-          {Object.keys(THEMES).map((n) => (
-            <button key={n} type="button" onClick={() => setTheme(n)} aria-pressed={theme === n} className={chip(theme === n)}>
-              <span
-                aria-hidden="true"
-                className="h-4 w-4 rounded-full border border-black/20"
-                style={{ background: THEMES[n].bg }}
-              />
-              {n}
-            </button>
-          ))}
-        </Group>
-
-        <Group label="Frame">
-          {FRAME_NAMES.map((n) => (
-            <button key={n} type="button" onClick={() => setFrame(n)} aria-pressed={frame === n} className={chip(frame === n)}>
-              {n}
-            </button>
-          ))}
-        </Group>
-
-        <div className="flex flex-wrap gap-x-8 gap-y-5">
-          <Group label="Font">
-            <select value={font} onChange={(e) => setFont(e.target.value)} aria-label="Font" className={selectCls}>
-              {Object.keys(FONTS).map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </Group>
-
-          <Group label="Cover image">
-            <button type="button" onClick={() => coverInput.current?.click()} disabled={uploading} className={chip(false)}>
-              {uploading ? 'Uploading…' : banner ? 'Change cover' : 'Add cover'}
-            </button>
-            {banner && (
-              <button type="button" onClick={() => setBanner('')} className={chip(false)}>
-                Remove
-              </button>
-            )}
-            <input ref={coverInput} type="file" accept="image/*" onChange={handleCover} className="hidden" />
-          </Group>
-        </div>
-
-        <Group label="Who can see it">
-          {['private', 'friends', 'public'].map((v) => (
-            <button key={v} type="button" onClick={() => setVisibility(v)} aria-pressed={visibility === v} className={chip(visibility === v)}>
-              {v[0].toUpperCase() + v.slice(1)}
-            </button>
-          ))}
-          {visibility !== 'private' && (
-            <button type="button" onClick={copyLink} className={chip(false)}>
-              {copied ? 'Link copied ✓' : 'Copy link'}
-            </button>
-          )}
-          <span className="basis-full text-sm text-muted">{VISIBILITY_HELP[visibility]}</span>
-        </Group>
-      </section>
-
-      {/* The review itself, in its own theme and frame */}
-      <div className="mt-6 py-3">
+      {/* 1. Write the review, in its own theme and frame */}
+      <div className="mt-3 py-3">
         <ThemedCard theme={theme} font={font} frame={frame} banner={banner}>
           <div className="flex flex-col gap-5 sm:flex-row">
             <img src={album.cover} alt={album.title} className="h-36 w-36 rounded-lg shadow-lg" />
@@ -293,9 +234,99 @@ function ReviewForm({ initial }) {
           </div>
         </ThemedCard>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        Tip: type "/" in the editor for headings, quotes, and images. Save before you share a link.
-      </p>
+      <p className="mt-2 text-xs text-muted">Tip: type "/" in the editor for headings, quotes, and images.</p>
+
+      {/* 2. Then design it and choose who sees it */}
+      <section
+        ref={designRef}
+        aria-labelledby="design-heading"
+        className="mt-10 scroll-mt-24 space-y-6 rounded-2xl border border-line bg-surface p-5"
+      >
+        <h2 id="design-heading" className="font-display text-2xl font-black">
+          Design and sharing
+        </h2>
+
+        <Group label="Theme">
+          {Object.keys(THEMES).map((n) => (
+            <button key={n} type="button" onClick={() => setTheme(n)} aria-pressed={theme === n} className={chip(theme === n)}>
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 rounded-full border border-black/20"
+                style={{ background: THEMES[n].bg }}
+              />
+              {n}
+            </button>
+          ))}
+        </Group>
+
+        <Group label="Frame">
+          {FRAME_NAMES.map((n) => (
+            <button key={n} type="button" onClick={() => setFrame(n)} aria-pressed={frame === n} className={chip(frame === n)}>
+              {n}
+            </button>
+          ))}
+        </Group>
+
+        <div className="flex flex-wrap gap-x-8 gap-y-6">
+          <Group label="Font">
+            <select value={font} onChange={(e) => setFont(e.target.value)} aria-label="Font" className={selectCls}>
+              {Object.keys(FONTS).map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </Group>
+
+          <Group label="Cover image">
+            <button type="button" onClick={() => coverInput.current?.click()} disabled={uploading} className={chip(false)}>
+              {uploading ? 'Uploading…' : banner ? 'Change cover' : 'Add cover'}
+            </button>
+            {banner && (
+              <button type="button" onClick={() => setBanner('')} className={chip(false)}>
+                Remove
+              </button>
+            )}
+            <input ref={coverInput} type="file" accept="image/*" onChange={handleCover} className="hidden" />
+          </Group>
+
+          <Group label="Album">
+            <button type="button" onClick={() => setAlbum(null)} className={chip(false)}>
+              Change album
+            </button>
+          </Group>
+        </div>
+
+        <Group label="Who can see it">
+          {['private', 'friends', 'public'].map((v) => (
+            <button key={v} type="button" onClick={() => setVisibility(v)} aria-pressed={visibility === v} className={chip(visibility === v)}>
+              {v[0].toUpperCase() + v.slice(1)}
+            </button>
+          ))}
+          {visibility !== 'private' && (
+            <button type="button" onClick={copyLink} className={chip(false)}>
+              {copied ? 'Link copied ✓' : 'Copy link'}
+            </button>
+          )}
+          <span className="basis-full text-sm text-muted">{VISIBILITY_HELP[visibility]}</span>
+        </Group>
+      </section>
+
+      {/* 3. Save and share stay at the bottom of the screen */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 sm:px-6">
+          <p aria-live="polite" className={`mr-auto text-sm ${dirty ? 'font-semibold text-fg' : 'text-muted'}`}>
+            {status}
+          </p>
+          <button type="button" onClick={() => setShowShare(true)} className={btnSecondary}>
+            Share
+          </button>
+          <button type="button" onClick={handleSave} disabled={saving} className={btnPrimary}>
+            {saving ? 'Saving…' : dirty ? 'Save changes' : 'Save'}
+          </button>
+        </div>
+      </div>
 
       {showShare && (
         <ShareModal
@@ -319,14 +350,16 @@ function ReviewForm({ initial }) {
 
 export default function Editor() {
   const { id } = useParams()
+  const location = useLocation()
   const { session } = useApp()
   const [initial, setInitial] = useState(null)
+  const startAlbum = location.state?.album ?? null
 
   useEffect(() => {
     getReview(id)
-      .then((r) => setInitial(r || blank(id)))
-      .catch(() => setInitial(blank(id)))
-  }, [id])
+      .then((r) => setInitial(r || blank(id, startAlbum)))
+      .catch(() => setInitial(blank(id, startAlbum)))
+  }, [id, startAlbum])
 
   if (!initial) return <Splash label="Opening review" />
   // Someone else's review opens in the reader, not the editor.

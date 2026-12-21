@@ -1,90 +1,142 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import Avatar from './Avatar'
-import FollowButton from './FollowButton'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import { useApp } from '../lib/AppContext'
-import { follow, unfollow, getMyFollowingIds } from '../lib/social'
+import Logo from './Logo'
+import Avatar from './Avatar'
+import ThemeToggle from './ThemeToggle'
+import { btnPrimary, btnSecondary, btnSmall } from './ui'
 
-// A popup list of people, used for "followers" and "following" on a profile.
-export default function PeopleModal({ title, load, onClose }) {
-  const { session } = useApp()
-  const myId = session?.user.id
-  const [people, setPeople] = useState(null)
-  const [mine, setMine] = useState(new Set())
-  const [error, setError] = useState('')
+const pill = ({ isActive }) =>
+  `inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+    isActive ? 'bg-fg text-bg' : 'border border-line bg-surface text-fg hover:bg-surface-2'
+  }`
 
-  useEffect(() => {
-    load()
-      .then(setPeople)
-      .catch(() => setError('Could not load this list. Try again.'))
-    if (myId) getMyFollowingIds().then(setMine).catch(() => {})
-  }, [load, myId])
+const tab = ({ isActive }) =>
+  `flex flex-1 flex-col items-center gap-1 py-2 text-xs font-semibold ${isActive ? 'text-accent' : 'text-muted'}`
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+const icon = {
+  width: 24,
+  height: 24,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+}
 
-  async function toggle(person) {
-    const was = mine.has(person.id)
-    const next = new Set(mine)
-    if (was) next.delete(person.id)
-    else next.add(person.id)
-    setMine(next)
-    try {
-      if (was) await unfollow(person.id)
-      else await follow(person.id)
-    } catch {
-      setMine(mine)
-    }
+export default function Nav({ hideTabs = false }) {
+  const { session, profile } = useApp()
+  const navigate = useNavigate()
+
+  async function logout() {
+    await supabase.auth.signOut()
+    navigate('/login')
   }
 
+  const newReview = () => navigate(`/review/${crypto.randomUUID()}`)
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-3xl border border-line bg-surface sm:rounded-3xl"
-      >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="font-display text-xl font-black">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-muted hover:bg-surface-2"
-          >
-            ×
-          </button>
-        </div>
+    <>
+      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+          <Logo size={32} />
 
-        <div className="overflow-y-auto p-2">
-          {error && <p className="p-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
-          {!error && people === null && <p className="p-4 text-sm text-muted">Loading…</p>}
-          {people?.length === 0 && <p className="p-4 text-sm text-muted">No one here yet.</p>}
+          {/* Desktop and tablet: pill buttons in the top bar */}
+          <nav aria-label="Main" className="ml-auto hidden items-center gap-2 sm:flex">
+            {session ? (
+              <>
+                <NavLink to="/" end className={pill}>
+                  Home
+                </NavLink>
+                <NavLink to="/journal" className={pill}>
+                  Journal
+                </NavLink>
+                {profile && (
+                  <NavLink to={`/u/${profile.username}`} className={pill}>
+                    <Avatar profile={profile} size={22} />
+                    {profile.username}
+                  </NavLink>
+                )}
+                <ThemeToggle />
+                <button type="button" onClick={logout} className={`${btnSecondary} ${btnSmall}`}>
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <ThemeToggle />
+                <Link to="/login" className={`${btnPrimary} ${btnSmall}`}>
+                  Log in
+                </Link>
+              </>
+            )}
+          </nav>
 
-          {people?.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-2xl p-3 hover:bg-surface-2">
-              <Link to={`/u/${p.username}`} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
-                <Avatar profile={p} size={44} />
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{p.username}</span>
-                  {p.display_name && <span className="block truncate text-sm text-muted">{p.display_name}</span>}
-                </span>
+          {/* Phones: only the essentials up here; the main links move to the bottom bar */}
+          <div className="ml-auto flex items-center gap-2 sm:hidden">
+            <ThemeToggle />
+            {session ? (
+              <button type="button" onClick={logout} className={`${btnSecondary} ${btnSmall}`}>
+                Log out
+              </button>
+            ) : (
+              <Link to="/login" className={`${btnPrimary} ${btnSmall}`}>
+                Log in
               </Link>
-              {myId && p.id !== myId && (
-                <FollowButton following={mine.has(p.id)} onToggle={() => toggle(p)} />
-              )}
-            </div>
-          ))}
+            )}
+          </div>
         </div>
-      </div>
-    </div>
+      </header>
+
+      {/* Phones: a bottom tab bar, easy to reach with a thumb */}
+      {session && !hideTabs && (
+        <nav
+          aria-label="Mobile"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur sm:hidden"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="mx-auto flex max-w-md items-end px-2">
+            <NavLink to="/" end className={tab}>
+              <svg {...icon}>
+                <path d="M3 11l9-8 9 8" />
+                <path d="M5 10v10h14V10" />
+              </svg>
+              Home
+            </NavLink>
+
+            <NavLink to="/journal" className={tab}>
+              <svg {...icon}>
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+              Journal
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={newReview}
+              aria-label="Write a new review"
+              className="flex flex-1 flex-col items-center gap-1 py-2 text-xs font-semibold text-muted"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-fg">
+                <svg {...icon} width={16} height={16} strokeWidth={2.5}>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              New
+            </button>
+
+            {profile && (
+              <NavLink to={`/u/${profile.username}`} className={tab}>
+                <Avatar profile={profile} size={24} />
+                Profile
+              </NavLink>
+            )}
+          </div>
+        </nav>
+      )}
+    </>
   )
 }

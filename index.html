@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Track Record</title>
     <meta name="description" content="Write, style, and share your album reviews." />
@@ -18,7 +18,7 @@
       (function () {
         try {
           var t = localStorage.getItem('track-record:theme')
-          if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          if (!t) t = 'dark'
           if (t === 'dark') document.documentElement.classList.add('dark')
         } catch (e) {}
       })()

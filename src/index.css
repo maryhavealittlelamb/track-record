@@ -35,15 +35,15 @@
 }
 
 .dark {
-  --bg: #0b0d15;
-  --surface: #131726;
-  --surface-2: #1b2033;
-  --line: #262d45;
-  --fg: #eef0f9;
-  --muted: #98a1bb;
+  --bg: #14181c;
+  --surface: #1c2228;
+  --surface-2: #252d36;
+  --line: #2d3742;
+  --fg: #e9eef3;
+  --muted: #9bb0c4;
   --accent: #8ea2ff;
-  --accent-fg: #0b0d15;
-  --accent-soft: #1d2547;
+  --accent-fg: #0f1318;
+  --accent-soft: #232c4d;
   color-scheme: dark;
 }
 

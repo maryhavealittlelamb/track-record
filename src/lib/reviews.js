@@ -1,9 +1,11 @@
 import { supabase } from './supabase'
 
 export async function listMyReviews() {
+  const { data: userData } = await supabase.auth.getUser()
   const { data, error } = await supabase
     .from('reviews')
-    .select('id, album, title, rating, mood, is_public, friends_only, theme, frame, updated_at')
+    .select('id, user_id, album, title, rating, mood, is_public, friends_only, theme, frame, updated_at')
+    .eq('user_id', userData.user.id)
     .order('updated_at', { ascending: false })
   if (error) throw error
   return data
@@ -37,8 +39,11 @@ export async function saveReview(review) {
 }
 
 export async function deleteReview(id) {
-  const { error } = await supabase.from('reviews').delete().eq('id', id)
+  const { data, error } = await supabase.from('reviews').delete().eq('id', id).select('id')
   if (error) throw error
+  if (!data || data.length === 0) {
+    throw new Error('You can only delete your own reviews.')
+  }
 }
 
 export const publicLink = (id) => `${window.location.origin}${window.location.pathname}#/r/${id}`
