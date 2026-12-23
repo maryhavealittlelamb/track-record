@@ -135,7 +135,9 @@ function AlbumView({ id }) {
 
     <section className="mt-12" aria-label="Listen">
         <SectionTitle>Listen</SectionTitle>
-        <TrackPreview albumId={album.id} />
+        <div className="max-w-3xl">
+          <TrackPreview albumId={album.id} />
+        </div>
     </section>
 
       <section className="mt-12" aria-label="Reviews">
@@ -158,7 +160,7 @@ function AlbumView({ id }) {
 
         {reviews.length === 0 && <p className="text-muted">No reviews of this album yet.</p>}
 
-        <div>
+        <div className="xl:grid xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3">
           {sorted.map((r) => (
             <ReviewRow key={r.id} review={r} shelf={shelf} />
           ))}

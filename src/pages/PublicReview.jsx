@@ -26,70 +26,88 @@ function ReviewView({ review, author, isOwner }) {
   const t = getTheme(review.theme)
 
   return (
-    <Layout>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        {author ? (
-          <Link to={`/u/${author.username}`} className="inline-flex items-center gap-3 rounded-full">
-            <Avatar profile={author} size={40} />
-            <span>
-              <span className="block text-xs text-muted">Review by</span>
-              <span className="block font-semibold leading-tight">@{author.username}</span>
-            </span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {isOwner && (
-          <Link to={`/review/${review.id}`} className={`${btnSecondary} ${btnSmall}`}>
-            Edit review
-          </Link>
-        )}
-      </div>
-
-      <div className="py-3">
-        <ThemedCard theme={review.theme} font={review.font} frame={review.frame} banner={review.banner}>
-          <div className="flex flex-col gap-5 sm:flex-row">
-            <img src={album.cover} alt={album.title} className="h-36 w-36 rounded-lg shadow-lg" />
-            <div className="flex flex-col justify-end">
-              <p className="text-sm" style={{ color: t.sub }}>
-                {album.artist}
-                {album.year && `, ${album.year}`}
-                {album.genre && `, ${album.genre}`}
-              </p>
-              <h1 className="text-2xl font-bold">{album.title}</h1>
-              <p className="text-3xl" style={{ color: t.accent }}>{'★'.repeat(review.rating)}</p>
-            </div>
+    <Layout wide>
+      <div className="lg:mx-auto lg:grid lg:max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
+        <div className="min-w-0">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            {author ? (
+              <Link to={`/u/${author.username}`} className="inline-flex items-center gap-3 rounded-full">
+                <Avatar profile={author} size={40} />
+                <span>
+                  <span className="block text-xs text-muted">Review by</span>
+                  <span className="block font-semibold leading-tight">@{author.username}</span>
+                </span>
+              </Link>
+            ) : (
+              <span />
+            )}
+            {isOwner && (
+              <Link to={`/review/${review.id}`} className={`${btnSecondary} ${btnSmall}`}>
+                Edit review
+              </Link>
+            )}
           </div>
 
-          {review.title && <h2 className="mt-8 text-3xl font-bold">{review.title}</h2>}
-          {review.mood && (
-            <span
-              className="mt-3 inline-block rounded-full border px-3 py-1 text-sm"
-              style={{ borderColor: t.accent, color: t.accent }}
-            >
-              {review.mood}
-            </span>
-          )}
+          <div className="py-3">
+            <ThemedCard theme={review.theme} font={review.font} frame={review.frame} banner={review.banner}>
+              <div className="flex flex-col gap-5 sm:flex-row">
+                <img src={album.cover} alt={album.title} className="h-36 w-36 rounded-lg shadow-lg" />
+                <div className="flex flex-col justify-end">
+                  <p className="text-sm" style={{ color: t.sub }}>
+                    {album.artist}
+                    {album.year && `, ${album.year}`}
+                    {album.genre && `, ${album.genre}`}
+                  </p>
+                  <h1 className="text-2xl font-bold">{album.title}</h1>
+                  <p className="text-3xl" style={{ color: t.accent }}>
+                    {'★'.repeat(review.rating)}
+                  </p>
+                </div>
+              </div>
 
-        {review.tags?.length > 0 && (
-          <ul aria-label="Tags" className="mt-3 flex flex-wrap gap-2">
-            {review.tags.map((tag) => (
-              <li key={tag}>
-                <TagLink
-                  tag={tag}
-                  className="inline-block rounded-full border px-3 py-1 text-sm"
-                  style={{ borderColor: t.sub, color: t.sub }}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+              {review.title && <h2 className="mt-8 text-3xl font-bold">{review.title}</h2>}
+              {review.mood && (
+                <span
+                  className="mt-3 inline-block rounded-full border px-3 py-1 text-sm"
+                  style={{ borderColor: t.accent, color: t.accent }}
+                >
+                  {review.mood}
+                </span>
+              )}
 
-          
-          <div className="mt-6">
-            <BlockNoteView editor={editor} editable={false} theme={t.dark ? 'dark' : 'light'} />
+              {review.tags?.length > 0 && (
+                <ul aria-label="Tags" className="mt-3 flex flex-wrap gap-2">
+                  {review.tags.map((tag) => (
+                    <li key={tag}>
+                      <TagLink
+                        tag={tag}
+                        className="inline-block rounded-full border px-3 py-1 text-sm"
+                        style={{ borderColor: t.sub, color: t.sub }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="mt-6">
+                <BlockNoteView editor={editor} editable={false} theme={t.dark ? 'dark' : 'light'} />
+              </div>
+            </ThemedCard>
           </div>
-        </ThemedCard>
+        </div>
+
+        <aside className="mt-8 space-y-6 lg:sticky lg:top-24 lg:mt-0">
+          <section aria-label="Listen">
+            <SectionTitle>Listen</SectionTitle>
+            <TrackPreview albumId={album.id} />
+          </section>
+
+          <p>
+            <Link to={`/album/${album.id}`} className="font-semibold text-accent">
+              See every review of {album.title}
+            </Link>
+          </p>
+        </aside>
       </div>
     </Layout>
   )
@@ -121,21 +139,9 @@ export default function PublicReview() {
             {!session && ' If a friend sent you this link, log in and open it again.'}
           </p>
         </div>
-        <p className="mt-6">
-          <Link to={`/album/${album.id}`} className="font-semibold text-accent">
-            <section aria-label="Listen" className="mt-8">
-              <SectionTitle>Listen</SectionTitle>
-              <TrackPreview albumId={album.id} />
-            </section>
-            See every review of {album.title}
-          </Link>
-        </p>
       </Layout>
     )
   }
 
-  return (
-    <ReviewView review={state.review} author={state.author} isOwner={session?.user.id === state.review.user_id} />
-    
-  )
+  return <ReviewView review={state.review} author={state.author} isOwner={session?.user.id === state.review.user_id} />
 }

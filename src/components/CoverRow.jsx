@@ -6,7 +6,7 @@ export default function CoverRow({ items }) {
   return (
     <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
       {items.map((item) => (
-        <li key={item.key} className="w-32 shrink-0 sm:w-36">
+        <li key={item.key} className="w-32 shrink-0 sm:w-36 xl:w-44">
           <Link to={item.to} className="group block">
             <img
               src={item.cover}

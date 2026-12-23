@@ -11,7 +11,7 @@ export default function ReviewRow({ review, shelf }) {
   const excerpt = blocksToExcerpt(review.content, 240)
 
   return (
-    <article className="flex gap-4 border-t border-line py-5 first:border-t-0 first:pt-0">
+    <article className="flex gap-4 border-t border-line py-5 first:border-t-0 first:pt-0 xl:rounded-2xl xl:border xl:bg-surface xl:p-5 xl:first:border xl:first:p-5">
       <Link to={`/album/${album.id}`} className="shrink-0" aria-label={`${album.title}, album page`}>
         <img src={album.cover} alt="" className="h-24 w-24 rounded-md shadow-md sm:h-28 sm:w-28" />
       </Link>

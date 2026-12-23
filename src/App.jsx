@@ -10,6 +10,7 @@ import Login from './pages/Login'
 import Journal from './pages/Journal'
 import Profile from './pages/Profile'
 import EditProfile from './pages/EditProfile'
+import Notifications from './pages/Notifications'
 import SetupProfile from './pages/SetupProfile'
 import TagPage from './pages/TagPage'
 
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
           <Route path="/" element={guard(<Home />)} />
           <Route path="/journal" element={guard(<Journal />)} />
+          <Route path="/notifications" element={guard(<Notifications />)} />
           <Route path="/feed" element={<Navigate to="/" replace />} />
           <Route path="/review/:id" element={guard(<Editor />)} />
           <Route path="/settings/profile" element={guard(<EditProfile />)} />

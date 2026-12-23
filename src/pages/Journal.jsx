@@ -73,7 +73,7 @@ export default function Journal() {
         </div>
       )}
 
-      <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {reviews?.map((r) => (
           <div key={r.id} className="group relative">
             <Link to={`/review/${r.id}`} className="block">

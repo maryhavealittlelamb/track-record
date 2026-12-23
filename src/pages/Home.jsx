@@ -190,7 +190,7 @@ export default function Home() {
         </button>
       </header>
 
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
           {friendCovers.length > 0 && (
             <section aria-label="New from friends" className="mb-10">
@@ -252,7 +252,7 @@ export default function Home() {
               <p className="text-muted">No public reviews from other people yet. Check back soon.</p>
             )}
 
-            <div>
+            <div className="xl:grid xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3">
               {items?.map((r) => (
                 <ReviewRow key={r.id} review={r} shelf={shelf} />
               ))}

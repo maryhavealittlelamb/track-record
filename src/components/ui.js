@@ -15,3 +15,6 @@ export const selectCls =
   'rounded-full border border-line bg-surface px-4 py-2 text-sm text-fg outline-none focus:border-accent'
 
 export const panelCls = 'rounded-2xl border border-line bg-surface'
+
+// The page width: fills wide screens with comfortable side padding, and fits phones.
+export const container = 'mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-10 2xl:px-16'

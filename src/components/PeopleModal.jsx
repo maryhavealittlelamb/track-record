@@ -4,15 +4,17 @@ import { Link } from 'react-router-dom'
 import Avatar from './Avatar'
 import FollowButton from './FollowButton'
 import { useApp } from '../lib/AppContext'
-import { follow, unfollow, getMyFollowingIds } from '../lib/social'
+import { btnPrimary, btnSecondary, btnSmall } from './ui'
+import { follow, unfollow, getMyFollowingIds, getFriendApprovals, setFriend } from '../lib/social'
 
 // A popup list of people, used for "followers" and "following" on a profile.
 // It is attached straight to <body>, so the page's top bar and bottom tab bar can't affect it.
-export default function PeopleModal({ title, load, onClose }) {
+export default function PeopleModal({ title, load, onClose, manageFriends = false }) {
   const { session } = useApp()
   const myId = session?.user.id
   const [people, setPeople] = useState(null)
   const [mine, setMine] = useState(new Set())
+  const [friends, setFriends] = useState(new Set())
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -20,7 +22,8 @@ export default function PeopleModal({ title, load, onClose }) {
       .then(setPeople)
       .catch(() => setError('Could not load this list. Try again.'))
     if (myId) getMyFollowingIds().then(setMine).catch(() => {})
-  }, [load, myId])
+    if (myId && manageFriends) getFriendApprovals().then(setFriends).catch(() => {})
+  }, [load, myId, manageFriends])
 
   // Close with Escape, and stop the page behind from scrolling while the popup is open.
   useEffect(() => {
@@ -45,6 +48,19 @@ export default function PeopleModal({ title, load, onClose }) {
       else await follow(person.id)
     } catch {
       setMine(mine)
+    }
+  }
+
+  async function toggleFriend(person) {
+    const was = friends.has(person.id)
+    const next = new Set(friends)
+    if (was) next.delete(person.id)
+    else next.add(person.id)
+    setFriends(next)
+    try {
+      await setFriend(person.id, !was)
+    } catch {
+      setFriends(friends)
     }
   }
 
@@ -79,8 +95,8 @@ export default function PeopleModal({ title, load, onClose }) {
           {people?.length === 0 && <p className="p-4 text-sm text-muted">No one here yet.</p>}
 
           {people?.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-2xl p-3 hover:bg-surface-2">
-              <Link to={`/u/${p.username}`} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
+            <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl p-3 hover:bg-surface-2">
+              <Link to={`/u/${p.username}`} onClick={onClose} className="flex min-w-0 flex-1 basis-32 items-center gap-3">
                 <Avatar profile={p} size={44} />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{p.username}</span>
@@ -88,7 +104,19 @@ export default function PeopleModal({ title, load, onClose }) {
                 </span>
               </Link>
               {myId && p.id !== myId && (
-                <FollowButton following={mine.has(p.id)} onToggle={() => toggle(p)} />
+                <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                  {manageFriends && (
+                    <button
+                      type="button"
+                      onClick={() => toggleFriend(p)}
+                      aria-pressed={friends.has(p.id)}
+                      className={`${friends.has(p.id) ? btnSecondary : btnPrimary} ${btnSmall}`}
+                    >
+                      {friends.has(p.id) ? 'Friend ✓' : 'Accept as friend'}
+                    </button>
+                  )}
+                  <FollowButton following={mine.has(p.id)} onToggle={() => toggle(p)} />
+                </div>
               )}
             </div>
           ))}

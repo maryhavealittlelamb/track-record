@@ -32,7 +32,7 @@ function TagView({ tag }) {
   if (reviews === null) return <Splash label="Opening tag" />
 
   return (
-    <Layout>
+    <Layout wide>
       <p className="text-sm text-muted">Tag</p>
       <h1 className="font-display text-4xl font-black tracking-tight sm:text-5xl">{tag}</h1>
       <p className="mt-2 text-muted">
@@ -41,7 +41,7 @@ function TagView({ tag }) {
           : `${reviews.length} shared review${reviews.length === 1 ? '' : 's'}`}
       </p>
 
-      <div className="mt-8">
+      <div className=" xl:grid xl:grid-cols-2 cl:gap-5 2xl:grid-cols-3">
         {reviews.map((r) => (
           <ReviewRow key={r.id} review={r} shelf={shelf} />
         ))}

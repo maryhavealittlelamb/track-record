@@ -1,14 +1,21 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useApp } from '../lib/AppContext'
+import { NOTIFICATIONS_SEEN, getUnreadCount } from '../lib/social'
 import Logo from './Logo'
 import Avatar from './Avatar'
 import ThemeToggle from './ThemeToggle'
-import { btnPrimary, btnSecondary, btnSmall } from './ui'
+import { btnPrimary, btnSecondary, btnSmall, container } from './ui'
 
 const pill = ({ isActive }) =>
   `inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
     isActive ? 'bg-fg text-bg' : 'border border-line bg-surface text-fg hover:bg-surface-2'
+  }`
+
+const bell = ({ isActive }) =>
+  `relative inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
+    isActive ? 'border-fg bg-fg text-bg' : 'border-line bg-surface text-fg hover:bg-surface-2'
   }`
 
 const tab = ({ isActive }) =>
@@ -26,9 +33,44 @@ const icon = {
   'aria-hidden': true,
 }
 
+const BellPaths = () => (
+  <>
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+    <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+  </>
+)
+
+function Badge({ count }) {
+  if (!count) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg"
+    >
+      {count > 9 ? '9+' : count}
+    </span>
+  )
+}
+
 export default function Nav({ hideTabs = false }) {
   const { session, profile } = useApp()
   const navigate = useNavigate()
+  const myId = session?.user.id
+  const [unread, setUnread] = useState(0)
+
+  // New followers since you last looked. Checked on load and whenever you return to the tab.
+  useEffect(() => {
+    if (!myId) return
+    const refresh = () => getUnreadCount().then(setUnread).catch(() => {})
+    const markRead = () => setUnread(0)
+    refresh()
+    window.addEventListener('focus', refresh)
+    window.addEventListener(NOTIFICATIONS_SEEN, markRead)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener(NOTIFICATIONS_SEEN, markRead)
+    }
+  }, [myId])
 
   async function logout() {
     await supabase.auth.signOut()
@@ -36,11 +78,12 @@ export default function Nav({ hideTabs = false }) {
   }
 
   const newReview = () => navigate(`/review/${crypto.randomUUID()}`)
+  const bellLabel = unread ? `Notifications, ${unread} new` : 'Notifications'
 
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className={`${container} flex items-center gap-3 py-3`}>
           <Logo size={32} />
 
           {/* Desktop and tablet: pill buttons in the top bar */}
@@ -59,6 +102,12 @@ export default function Nav({ hideTabs = false }) {
                     {profile.username}
                   </NavLink>
                 )}
+                <NavLink to="/notifications" aria-label={bellLabel} className={bell}>
+                  <svg {...icon} width={20} height={20}>
+                    <BellPaths />
+                  </svg>
+                  <Badge count={unread} />
+                </NavLink>
                 <ThemeToggle />
                 <button type="button" onClick={logout} className={`${btnSecondary} ${btnSmall}`}>
                   Log out
@@ -97,7 +146,7 @@ export default function Nav({ hideTabs = false }) {
           className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur sm:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="mx-auto flex max-w-md items-end px-2">
+          <div className="mx-auto flex max-w-md items-end px-1">
             <NavLink to="/" end className={tab}>
               <svg {...icon}>
                 <path d="M3 11l9-8 9 8" />
@@ -127,6 +176,16 @@ export default function Nav({ hideTabs = false }) {
               </span>
               New
             </button>
+
+            <NavLink to="/notifications" aria-label={bellLabel} className={tab}>
+              <span className="relative">
+                <svg {...icon}>
+                  <BellPaths />
+                </svg>
+                <Badge count={unread} />
+              </span>
+              Alerts
+            </NavLink>
 
             {profile && (
               <NavLink to={`/u/${profile.username}`} className={tab}>

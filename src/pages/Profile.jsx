@@ -6,15 +6,16 @@ import FollowButton from '../components/FollowButton'
 import PeopleModal from '../components/PeopleModal'
 import Splash from '../components/Splash'
 import { Stars } from '../components/StarRating'
-import { btnSecondary } from '../components/ui'
+import { btnPrimary, btnSecondary, btnSmall } from '../components/ui'
 import { useApp } from '../lib/AppContext'
 import {
   getProfileByUsername,
   listProfileReviews,
   followCounts,
-  isFollowing,
+  getRelationship,
   follow,
   unfollow,
+  setFriend,
   listFollowers,
   listFollowing,
 } from '../lib/social'
@@ -38,12 +39,12 @@ function ProfileView({ username }) {
       .then(async (profile) => {
         if (!profile) return { loading: false, profile: null }
         const isMe = myId === profile.id
-        const [reviews, counts, following] = await Promise.all([
+        const [reviews, counts, rel] = await Promise.all([
           listProfileReviews(profile.id, isMe),
           followCounts(profile.id),
-          myId && !isMe ? isFollowing(profile.id) : false,
+          myId && !isMe ? getRelationship(profile.id) : null,
         ])
-        return { loading: false, profile, reviews, counts, following }
+        return { loading: false, profile, reviews, counts, rel }
       })
       .catch(() => ({ loading: false, profile: null }))
       .then((next) => !cancelled && setState(next))
@@ -58,15 +59,27 @@ function ProfileView({ username }) {
 
   async function toggleFollow() {
     const before = state
-    const { profile, following, counts } = state
+    const { profile, rel, counts } = state
+    const was = rel.following
     setState({
       ...state,
-      following: !following,
-      counts: { ...counts, followers: counts.followers + (following ? -1 : 1) },
+      rel: { ...rel, following: !was, theyAcceptedMe: was ? false : rel.theyAcceptedMe },
+      counts: { ...counts, followers: counts.followers + (was ? -1 : 1) },
     })
     try {
-      if (following) await unfollow(profile.id)
+      if (was) await unfollow(profile.id)
       else await follow(profile.id)
+    } catch {
+      setState(before)
+    }
+  }
+
+  async function toggleFriend() {
+    const before = state
+    const { profile, rel } = state
+    setState({ ...state, rel: { ...rel, iAcceptedThem: !rel.iAcceptedThem } })
+    try {
+      await setFriend(profile.id, !rel.iAcceptedThem)
     } catch {
       setState(before)
     }
@@ -79,13 +92,13 @@ function ProfileView({ username }) {
       <Layout>
         <div className="rounded-3xl border border-dashed border-line p-10 text-center">
           <p className="font-display text-2xl font-black">No one goes by @{username}.</p>
-          <p className="mt-2 text-muted">Check the spelling, or find people from the Feed.</p>
+          <p className="mt-2 text-muted">Check the spelling, or find people from the home page.</p>
         </div>
       </Layout>
     )
   }
 
-  const { profile, reviews, counts, following } = state
+  const { profile, reviews, counts, rel } = state
   const isMe = myId === profile.id
   const stat = 'rounded-xl px-2 py-1 text-left transition hover:bg-surface-2'
 
@@ -102,13 +115,41 @@ function ProfileView({ username }) {
                 Edit profile
               </Link>
             )}
-            {session && !isMe && <FollowButton following={following} onToggle={toggleFollow} />}
+            {session && !isMe && rel && <FollowButton following={rel.following} onToggle={toggleFollow} />}
             {!session && (
               <Link to="/login" className={`${btnSecondary} px-4 py-2`}>
                 Log in to follow
               </Link>
             )}
           </div>
+
+          {session && !isMe && rel && (
+            <div className="mt-3 space-y-2 text-sm">
+              {rel.followsMe && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-line px-3 py-1 text-muted">Follows you</span>
+                  <button
+                    type="button"
+                    onClick={toggleFriend}
+                    aria-pressed={rel.iAcceptedThem}
+                    className={`${rel.iAcceptedThem ? btnSecondary : btnPrimary} ${btnSmall}`}
+                  >
+                    {rel.iAcceptedThem ? 'Friend ✓ (tap to remove)' : 'Accept as friend'}
+                  </button>
+                </div>
+              )}
+              {rel.following && rel.theyAcceptedMe && (
+                <p className="text-muted">
+                  {profile.username} accepted you as a friend, so you can see their friends-only reviews.
+                </p>
+              )}
+              {rel.following && !rel.theyAcceptedMe && (
+                <p className="text-muted">
+                  Their friends-only reviews unlock when {profile.username} accepts you as a friend.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
             <p className={stat}>
@@ -136,7 +177,7 @@ function ProfileView({ username }) {
           {isMe ? 'You have no reviews yet.' : 'No shared reviews yet.'}
         </p>
       ) : (
-        <div className="grid grid-cols-3 gap-1 sm:gap-3">
+        <div className="grid grid-cols-3 gap-1 sm:gap-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8">
           {reviews.map((r) => (
             <Link
               key={r.id}
@@ -160,7 +201,9 @@ function ProfileView({ username }) {
         </div>
       )}
 
-      {modal === 'followers' && <PeopleModal title="Followers" load={loadFollowers} onClose={() => setModal(null)} />}
+      {modal === 'followers' && (
+        <PeopleModal title="Followers" load={loadFollowers} manageFriends={isMe} onClose={() => setModal(null)} />
+      )}
       {modal === 'following' && <PeopleModal title="Following" load={loadFollowing} onClose={() => setModal(null)} />}
     </Layout>
   )

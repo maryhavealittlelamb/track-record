@@ -370,3 +370,122 @@ export async function getPopularTags(limit = 12) {
     .slice(0, limit)
     .map(([tag, count]) => ({ tag, count }))
 }
+
+/* ---------- Friends and notifications ---------- */
+// Following is instant. A "friend" is a follower you have accepted; only friends can read
+// your friends-only reviews. Notifications come straight from the follows table.
+
+export const NOTIFICATIONS_SEEN = 'track-record:notifications-seen'
+
+// Which of your followers you have accepted as friends.
+export async function getFriendApprovals() {
+  const u = await me()
+  const { data, error } = await supabase
+    .from('follows')
+    .select('follower_id')
+    .eq('following_id', u.id)
+    .eq('approved', true)
+  if (error) throw error
+  return new Set(data.map((r) => r.follower_id))
+}
+
+// Accept (or remove) one of your followers as a friend.
+export async function setFriend(followerId, approved) {
+  const u = await me()
+  const { error } = await supabase
+    .from('follows')
+    .update({ approved, approved_at: approved ? new Date().toISOString() : null })
+    .eq('follower_id', followerId)
+    .eq('following_id', u.id)
+  if (error) throw error
+}
+
+// How you and one other person are connected.
+export async function getRelationship(otherId) {
+  const u = await me()
+  const { data, error } = await supabase
+    .from('follows')
+    .select('follower_id, following_id, approved')
+    .or(
+      `and(follower_id.eq.${u.id},following_id.eq.${otherId}),and(follower_id.eq.${otherId},following_id.eq.${u.id})`,
+    )
+  if (error) throw error
+  const mine = data.find((r) => r.follower_id === u.id)
+  const theirs = data.find((r) => r.follower_id === otherId)
+  return {
+    following: !!mine, // you follow them
+    theyAcceptedMe: !!mine?.approved, // they accepted you as a friend
+    followsMe: !!theirs, // they follow you
+    iAcceptedThem: !!theirs?.approved, // you accepted them as a friend
+  }
+}
+
+// New followers, and people who accepted you, since you last opened notifications.
+export async function getUnreadCount() {
+  const u = await me()
+  const { data: p } = await supabase.from('profiles').select('notifications_seen_at').eq('id', u.id).maybeSingle()
+  const since = p?.notifications_seen_at || new Date(0).toISOString()
+  const [newFollowers, newAccepts] = await Promise.all([
+    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', u.id).gt('created_at', since),
+    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', u.id).gt('approved_at', since),
+  ])
+  return (newFollowers.count || 0) + (newAccepts.count || 0)
+}
+
+export async function getNotifications() {
+  const u = await me()
+  const [prof, followers, accepted, following] = await Promise.all([
+    supabase.from('profiles').select('notifications_seen_at').eq('id', u.id).maybeSingle(),
+    supabase
+      .from('follows')
+      .select('follower_id, created_at, approved')
+      .eq('following_id', u.id)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    supabase
+      .from('follows')
+      .select('following_id, approved_at')
+      .eq('follower_id', u.id)
+      .eq('approved', true)
+      .not('approved_at', 'is', null)
+      .order('approved_at', { ascending: false })
+      .limit(50),
+    getMyFollowingIds(),
+  ])
+  if (followers.error) throw followers.error
+  if (accepted.error) throw accepted.error
+
+  const ids = [...new Set([...followers.data.map((r) => r.follower_id), ...accepted.data.map((r) => r.following_id)])]
+  const people = await profilesByIds(ids)
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]))
+
+  const items = [
+    ...followers.data.map((r) => ({
+      key: `follow-${r.follower_id}`,
+      type: 'follow',
+      at: r.created_at,
+      person: byId[r.follower_id],
+      accepted: r.approved,
+    })),
+    ...accepted.data.map((r) => ({
+      key: `accepted-${r.following_id}`,
+      type: 'accepted',
+      at: r.approved_at,
+      person: byId[r.following_id],
+    })),
+  ]
+    .filter((i) => i.person)
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 60)
+
+  return { items, seenAt: prof.data?.notifications_seen_at || null, following }
+}
+
+export async function markNotificationsSeen() {
+  const u = await me()
+  const { error } = await supabase
+    .from('profiles')
+    .update({ notifications_seen_at: new Date().toISOString() })
+    .eq('id', u.id)
+  if (error) throw error
+}
