@@ -8,10 +8,9 @@ import '@blocknote/mantine/style.css'
 import Layout from '../components/Layout'
 import ThemedCard from '../components/ThemedCard'
 import Avatar from '../components/Avatar'
-import SectionTitle from '../components/SectionTitle'
 import Splash from '../components/Splash'
 import TagLink from '../components/TagLink'
-import TrackPreview from '../components/TrackPreview'
+import ListenPanel from '../components/ListenPanel'
 import { btnSecondary, btnSmall } from '../components/ui'
 import { getTheme } from '../lib/themes'
 import { getReview } from '../lib/reviews'
@@ -46,6 +45,10 @@ function ReviewView({ review, author, isOwner }) {
                 Edit review
               </Link>
             )}
+          </div>
+
+          <div className="mb-6 lg:hidden">
+            <ListenPanel albumId={album.id} />
           </div>
 
           <div className="py-3">
@@ -97,10 +100,9 @@ function ReviewView({ review, author, isOwner }) {
         </div>
 
         <aside className="mt-8 space-y-6 lg:sticky lg:top-24 lg:mt-0">
-          <section aria-label="Listen">
-            <SectionTitle>Listen</SectionTitle>
-            <TrackPreview albumId={album.id} />
-          </section>
+          <div className="hidden lg:block">
+            <ListenPanel albumId={album.id} openOnDesktop />
+          </div>
 
           <p>
             <Link to={`/album/${album.id}`} className="font-semibold text-accent">

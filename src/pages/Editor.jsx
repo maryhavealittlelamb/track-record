@@ -10,8 +10,9 @@ import AlbumSearch from '../components/AlbumSearch'
 import StarRating from '../components/StarRating'
 import ShareModal from '../components/ShareModal'
 import ThemedCard from '../components/ThemedCard'
+import TagEditor from '../components/TagEditor'
+import ListenPanel from '../components/ListenPanel'
 import Splash from '../components/Splash'
-import TrackPreview from '../components/TrackPreview'
 import { btnPrimary, btnSecondary, btnGhost, selectCls, container } from '../components/ui'
 import { THEMES, FONTS, getTheme } from '../lib/themes'
 import { FRAME_NAMES } from '../lib/frames'
@@ -74,7 +75,7 @@ function ReviewForm({ initial }) {
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showShare, setShowShare] = useState(false)
-  const [listen, setListen] = useState(false)
+  const [tags, setTags] = useState(initial.tags || [])
   // A brand-new review that already has an album (picked on an album page) is unsaved from the start.
   const [dirty, setDirty] = useState(Boolean(initial.album) && !initial.created_at)
   const firstRender = useRef(true)
@@ -88,7 +89,7 @@ function ReviewForm({ initial }) {
       return
     }
     setDirty(true)
-  }, [album, title, rating, mood, visibility, theme, font, frame, banner])
+  }, [album, title, rating, mood, visibility, theme, font, frame, banner, tags])
 
   // Browser warning when closing or refreshing with unsaved changes.
   useEffect(() => {
@@ -124,6 +125,7 @@ function ReviewForm({ initial }) {
         font,
         frame,
         banner,
+        tags,
       })
       setDirty(false)
       setSaved(true)
@@ -190,6 +192,10 @@ function ReviewForm({ initial }) {
         </div>
       </div>
 
+      <div className="mt-3 lg:hidden">
+        <ListenPanel albumId={album.id} />
+      </div>
+
       <div className="lg:mx-auto lg:grid lg:max-w-[1500px] lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10 2xl:grid-cols-[minmax(0,1fr)_460px]">
         <div className="min-w-0">
           {/* 1. Write the review, in its own theme and frame */}
@@ -243,25 +249,19 @@ function ReviewForm({ initial }) {
             </ThemedCard>
           </div>
           <p className="mt-2 text-xs text-muted">Tip: type "/" in the editor for headings, quotes, and images.</p>
-
-          <div className="mt-4">
-            <button type="button" onClick={() => setListen((v) => !v)} aria-expanded={listen} className={btnSecondary}>
-              {listen ? 'Hide previews' : 'Listen while you write'}
-            </button>
-            {listen && (
-              <div className="mt-3 rounded-2xl border border-line bg-surface p-4">
-                <TrackPreview albumId={album.id} />
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* 2. Then design it and choose who sees it. A side panel on big screens, below on small ones. */}
-        <section
-          ref={designRef}
-          aria-labelledby="design-heading"
-          className="mt-10 scroll-mt-24 space-y-6 rounded-2xl border border-line bg-surface p-5 lg:sticky lg:top-24 lg:mt-3 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"
-        >
+        {/* 2. Listen and design, in a side panel on big screens (below the writing on small ones) */}
+    <div className="mt-10 space-y-4 lg:sticky lg:top-24 lg:mt-3 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto">
+      <div className="hidden lg:block">
+        <ListenPanel albumId={album.id} openOnDesktop />
+    </div>
+
+    <section
+      ref={designRef}
+      aria-labelledby="design-heading"
+      className="scroll-mt-24 space-y-6 rounded-2xl border border-line bg-surface p-5"
+    >
           <h2 id="design-heading" className="font-display text-2xl font-black">
             Design and sharing
           </h2>
@@ -352,6 +352,7 @@ function ReviewForm({ initial }) {
             <span className="basis-full text-sm text-muted">{VISIBILITY_HELP[visibility]}</span>
           </Group>
         </section>
+        </div>
       </div>
 
       {/* 3. Save and share stay at the bottom of the screen */}
