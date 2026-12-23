@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { getEngagementNotifications, getEngagementUnread } from './engagement'
 
 async function me() {
   const { data } = await supabase.auth.getUser()
@@ -420,21 +421,22 @@ export async function getRelationship(otherId) {
   }
 }
 
-// New followers, and people who accepted you, since you last opened notifications.
+// New followers, people who accepted you, and new likes and comments, since you last opened notifications.
 export async function getUnreadCount() {
   const u = await me()
   const { data: p } = await supabase.from('profiles').select('notifications_seen_at').eq('id', u.id).maybeSingle()
   const since = p?.notifications_seen_at || new Date(0).toISOString()
-  const [newFollowers, newAccepts] = await Promise.all([
+  const [newFollowers, newAccepts, engagement] = await Promise.all([
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', u.id).gt('created_at', since),
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', u.id).gt('approved_at', since),
+    getEngagementUnread(since).catch(() => 0),
   ])
-  return (newFollowers.count || 0) + (newAccepts.count || 0)
+  return (newFollowers.count || 0) + (newAccepts.count || 0) + engagement
 }
 
 export async function getNotifications() {
   const u = await me()
-  const [prof, followers, accepted, following] = await Promise.all([
+  const [prof, followers, accepted, following, engagement] = await Promise.all([
     supabase.from('profiles').select('notifications_seen_at').eq('id', u.id).maybeSingle(),
     supabase
       .from('follows')
@@ -451,11 +453,19 @@ export async function getNotifications() {
       .order('approved_at', { ascending: false })
       .limit(50),
     getMyFollowingIds(),
+    getEngagementNotifications().catch(() => ({ likes: [], comments: [] })),
   ])
   if (followers.error) throw followers.error
   if (accepted.error) throw accepted.error
 
-  const ids = [...new Set([...followers.data.map((r) => r.follower_id), ...accepted.data.map((r) => r.following_id)])]
+  const ids = [
+    ...new Set([
+      ...followers.data.map((r) => r.follower_id),
+      ...accepted.data.map((r) => r.following_id),
+      ...engagement.likes.map((r) => r.user_id),
+      ...engagement.comments.map((r) => r.user_id),
+    ]),
+  ]
   const people = await profilesByIds(ids)
   const byId = Object.fromEntries(people.map((p) => [p.id, p]))
 
@@ -473,10 +483,25 @@ export async function getNotifications() {
       at: r.approved_at,
       person: byId[r.following_id],
     })),
+    ...engagement.likes.map((r) => ({
+      key: `like-${r.review_id}-${r.user_id}`,
+      type: 'like',
+      at: r.created_at,
+      person: byId[r.user_id],
+      review: r.reviews,
+    })),
+    ...engagement.comments.map((r) => ({
+      key: `comment-${r.id}`,
+      type: 'comment',
+      at: r.created_at,
+      person: byId[r.user_id],
+      review: r.reviews,
+      body: r.body,
+    })),
   ]
     .filter((i) => i.person)
     .sort((a, b) => new Date(b.at) - new Date(a.at))
-    .slice(0, 60)
+    .slice(0, 80)
 
   return { items, seenAt: prof.data?.notifications_seen_at || null, following }
 }

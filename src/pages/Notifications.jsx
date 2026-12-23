@@ -87,44 +87,54 @@ export default function Notifications() {
       )}
 
       <ul className="mt-8 divide-y divide-line">
-        {data.items.map((item) => {
-          const { person } = item
-          return (
-            <li key={item.key} className="flex flex-wrap items-center gap-3 py-4">
-              <Link to={`/u/${person.username}`} className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-                <Avatar profile={person} size={48} />
-                <span className="min-w-0">
-                  <span className="block leading-snug">
-                    <span className="font-semibold">{person.username}</span>{' '}
-                    {item.type === 'follow' ? 'started following you.' : 'accepted you as a friend.'}
-                  </span>
-                  <span className="block text-sm text-muted">
-                    {isNew(item) && (
-                      <span className="mr-2 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">New</span>
-                    )}
-                    {timeAgo(item.at)}
-                    {item.type === 'accepted' && ' · You can now see their friends-only reviews.'}
-                  </span>
-                </span>
-              </Link>
+  {data.items.map((item) => {
+    const { person } = item
+    const about = item.type === 'like' || item.type === 'comment'
+    const target = about ? `/r/${item.review.id}` : `/u/${person.username}`
+    const albumName = item.review?.album?.title
 
-              {item.type === 'follow' && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleFriend(person)}
-                    aria-pressed={friends.has(person.id)}
-                    className={`${friends.has(person.id) ? btnSecondary : btnPrimary} ${btnSmall}`}
-                  >
-                    {friends.has(person.id) ? 'Friend ✓' : 'Accept as friend'}
-                  </button>
-                  <FollowButton following={following.has(person.id)} onToggle={() => toggleFollow(person)} />
-                </div>
+    return (
+      <li key={item.key} className="flex flex-wrap items-center gap-3 py-4">
+        <Link to={target} className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+          <Avatar profile={person} size={48} />
+          <span className="min-w-0">
+            <span className="block leading-snug">
+              <span className="font-semibold">{person.username}</span>{' '}
+              {item.type === 'follow' && 'started following you.'}
+              {item.type === 'accepted' && 'accepted you as a friend.'}
+              {item.type === 'like' && `liked your review of ${albumName}.`}
+              {item.type === 'comment' && `commented on your review of ${albumName}.`}
+            </span>
+            {item.type === 'comment' && (
+              <span className="mt-0.5 block line-clamp-2 text-sm text-muted">“{item.body}”</span>
+            )}
+            <span className="block text-sm text-muted">
+              {isNew(item) && (
+                <span className="mr-2 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">New</span>
               )}
-            </li>
-          )
-        })}
-      </ul>
+              {timeAgo(item.at)}
+              {item.type === 'accepted' && ' · You can now see their friends-only reviews.'}
+            </span>
+          </span>
+        </Link>
+
+        {item.type === 'follow' && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => toggleFriend(person)}
+              aria-pressed={friends.has(person.id)}
+              className={`${friends.has(person.id) ? btnSecondary : btnPrimary} ${btnSmall}`}
+            >
+              {friends.has(person.id) ? 'Friend ✓' : 'Accept as friend'}
+            </button>
+            <FollowButton following={following.has(person.id)} onToggle={() => toggleFollow(person)} />
+          </div>
+        )}
+      </li>
+    )
+  })}
+</ul>
     </Layout>
   )
 }

@@ -9,6 +9,7 @@ import ReviewRow from '../components/ReviewRow'
 import SectionTitle from '../components/SectionTitle'
 import { btnPrimary, inputCls } from '../components/ui'
 import { useApp } from '../lib/AppContext'
+import { useEngagement } from '../lib/useEngagement'
 import {
   follow,
   unfollow,
@@ -172,6 +173,7 @@ export default function Home() {
   }
 
   const items = lists[tab]
+  const engagement = useEngagement(items)
   const tabCls = (active) =>
     `rounded-full px-5 py-2 text-sm font-semibold transition ${
       active ? 'bg-fg text-bg' : 'border border-line bg-surface hover:bg-surface-2'
@@ -254,7 +256,7 @@ export default function Home() {
 
             <div className="xl:grid xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3">
               {items?.map((r) => (
-                <ReviewRow key={r.id} review={r} shelf={shelf} />
+                <ReviewRow key={r.id} review={r} shelf={shelf} engagement={engagement.get(r.id)} />
               ))}
             </div>
           </section>

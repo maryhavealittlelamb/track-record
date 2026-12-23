@@ -9,6 +9,7 @@ import TrackPreview from '../components/TrackPreview'
 import { Stars } from '../components/StarRating'
 import { btnPrimary, btnSecondary, selectCls } from '../components/ui'
 import { useApp } from '../lib/AppContext'
+import { useEngagement } from '../lib/useEngagement'
 import { lookupAlbum } from '../lib/itunes'
 import { getAlbumReviews, getMyShelf } from '../lib/social'
 
@@ -63,6 +64,8 @@ function AlbumView({ id }) {
     if (sort === 'lowest') list.sort((a, b) => a.rating - b.rating)
     return list
   }, [state.reviews, sort])
+
+  const engagement = useEngagement(state.reviews)
 
   if (state.loading) return <Splash label="Opening album" />
 
@@ -162,7 +165,7 @@ function AlbumView({ id }) {
 
         <div className="xl:grid xl:grid-cols-2 xl:gap-5 2xl:grid-cols-3">
           {sorted.map((r) => (
-            <ReviewRow key={r.id} review={r} shelf={shelf} />
+            <ReviewRow key={r.id} review={r} shelf={shelf} engagement={engagement.get(r.id)} />
           ))}
         </div>
       </section>

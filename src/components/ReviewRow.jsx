@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import Avatar from './Avatar'
+import LikeButton from './LikeButton'
 import { Stars } from './StarRating'
 import TagLink from './TagLink'
 import { blocksToExcerpt, timeAgo } from '../lib/text'
 
 // One review in a list: cover, album, who wrote it, stars, and the start of the text.
-export default function ReviewRow({ review, shelf }) {
+export default function ReviewRow({ review, shelf, engagement }) {
   const { album, author } = review
   const mine = shelf?.get(String(album.id))
   const excerpt = blocksToExcerpt(review.content, 240)
@@ -43,9 +44,15 @@ export default function ReviewRow({ review, shelf }) {
           </p>
         )}
         {excerpt && <p className="mt-1 line-clamp-4 text-[15px] leading-relaxed text-fg/90">{excerpt}</p>}
-        <Link to={`/r/${review.id}`} className="mt-1 inline-block text-sm font-semibold text-accent">
-          Read review
-        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Link to={`/r/${review.id}`} className="text-sm font-semibold text-accent">
+            Read review
+          </Link>
+          <LikeButton reviewId={review.id} likes={engagement?.likes ?? 0} liked={engagement?.liked ?? false} />
+          <Link to={`/r/${review.id}`} className="text-sm text-muted hover:text-fg">
+            {engagement?.comments ?? 0} comment{engagement?.comments === 1 ? '' : 's'}
+          </Link>
+        </div>
 
         {review.tags?.length > 0 && (
           <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1.5">

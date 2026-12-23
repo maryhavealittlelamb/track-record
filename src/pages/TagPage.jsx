@@ -5,6 +5,7 @@ import ReviewRow from '../components/ReviewRow'
 import Splash from '../components/Splash'
 import { getMyShelf, getTagReviews } from '../lib/social'
 import { useApp } from '../lib/AppContext'
+import { useEngagement } from '../lib/useEngagement'
 
 // Remounts for each tag, so the page always starts fresh.
 export default function TagPage() {
@@ -29,6 +30,8 @@ function TagView({ tag }) {
     }
   }, [tag, myId])
 
+  const engagement = useEngagement(reviews)
+
   if (reviews === null) return <Splash label="Opening tag" />
 
   return (
@@ -43,7 +46,7 @@ function TagView({ tag }) {
 
       <div className=" xl:grid xl:grid-cols-2 cl:gap-5 2xl:grid-cols-3">
         {reviews.map((r) => (
-          <ReviewRow key={r.id} review={r} shelf={shelf} />
+          <ReviewRow key={r.id} review={r} shelf={shelf} engagement={engagement.get(r.id)} />
         ))}
       </div>
     </Layout>

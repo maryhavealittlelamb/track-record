@@ -16,6 +16,9 @@ import { getTheme } from '../lib/themes'
 import { getReview } from '../lib/reviews'
 import { getProfileById } from '../lib/social'
 import { useApp } from '../lib/AppContext'
+import CommentsSection from '../components/CommentsSection'
+import LikeButton from '../components/LikeButton'
+import { useEngagement } from '../lib/useEngagement'
 
 function ReviewView({ review, author, isOwner }) {
   const editor = useCreateBlockNote({
@@ -23,6 +26,7 @@ function ReviewView({ review, author, isOwner }) {
   })
   const { album } = review
   const t = getTheme(review.theme)
+  const stats = useEngagement([review]).get(review.id)
 
   return (
     <Layout wide>
@@ -97,6 +101,12 @@ function ReviewView({ review, author, isOwner }) {
               </div>
             </ThemedCard>
           </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <LikeButton reviewId={review.id} likes={stats?.likes ?? 0} liked={stats?.liked ?? false} />
+          </div>
+
+          <CommentsSection reviewId={review.id} ownerId={review.user_id} />
         </div>
 
         <aside className="mt-8 space-y-6 lg:sticky lg:top-24 lg:mt-0">
