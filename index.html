@@ -30,9 +30,33 @@
       href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Fraunces:opsz,wght@9..144,600;9..144,800;9..144,900&family=Inter:wght@400;600;800&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
+
+  <style>
+    #boot { font-family: system-ui, sans-serif; text-align: center; padding: 30vh 24px 0; color: #14161f; }
+    #boot p { margin: 6px 0; opacity: 0.8; }
+    #boot .boot-title { font-size: 28px; font-weight: 800; opacity: 1; }
+    .dark #boot { color: #e9eef3; }
+    html.dark body { background: #14181c; }
+  </style>
+
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status">
+        <p class="boot-title">Track Record</p>
+        <p>Loading…</p>
+        <p id="boot-slow" hidden>
+          This is taking longer than usual. The website may be updating. Please wait a minute, then refresh the page.
+        </p>
+      </div>
+    </div>
+    <noscript>Track Record needs JavaScript to be turned on to work.</noscript>
+    <script>
+      setTimeout(function () {
+        var slow = document.getElementById('boot-slow')
+        if (slow) slow.hidden = false
+      }, 8000)
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

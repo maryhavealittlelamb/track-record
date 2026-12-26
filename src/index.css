@@ -79,8 +79,24 @@ button:not(:disabled),
   transform-origin: center;
 }
 
+/* The mascot sways a little. */
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+.wobble {
+  animation: wobble 2.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .spin-slow {
+  .spin-slow,
+  .wobble {
     animation: none;
   }
   * {

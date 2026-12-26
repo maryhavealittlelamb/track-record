@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useSession } from './lib/useSession'
 import { getMyProfile } from './lib/social'
 import { AppContext } from './lib/AppContext'
+import { useAppStatus } from './lib/useAppStatus'
 import Splash from './components/Splash'
 import AlbumPage from './pages/AlbumPage'
 import Home from './pages/Home'
@@ -13,6 +14,7 @@ import EditProfile from './pages/EditProfile'
 import Notifications from './pages/Notifications'
 import SetupProfile from './pages/SetupProfile'
 import TagPage from './pages/TagPage'
+import MaintenancePage from './components/MaintenancePage'
 
 // The block editor is large, so these pages load only when opened.
 const Editor = lazy(() => import('./pages/Editor'))
@@ -20,6 +22,7 @@ const PublicReview = lazy(() => import('./pages/PublicReview'))
 
 export default function App() {
   const session = useSession()
+  const appStatus = useAppStatus()
   const userId = session?.user.id
   const [loaded, setLoaded] = useState({ id: null, profile: null })
 
@@ -36,6 +39,11 @@ export default function App() {
 
   const value = useMemo(() => ({ session, profile, setProfile }), [session, profile, setProfile])
 
+  // Maintenance mode: everyone sees the "we're fixing things" page (add ?bypass=1 to the address to get past it).
+  if (appStatus.maintenance && !appStatus.bypass) {
+    return <MaintenancePage message={appStatus.message} onRetry={appStatus.recheck} />
+  }
+
   if (session === undefined) return <Splash />
 
   // Wraps pages that need a login and a username.
@@ -48,6 +56,11 @@ export default function App() {
 
   return (
     <AppContext.Provider value={value}>
+      {appStatus.maintenance && appStatus.bypass && (
+        <p className="bg-amber-400 px-4 py-1.5 text-center text-sm font-semibold text-black">
+          Maintenance mode is ON. Only people who add ?bypass=1 to the address can see the site.
+        </p>
+      )}
       <Suspense fallback={<Splash />}>
         <Routes>
           <Route path="/r/:id" element={<PublicReview />} />
