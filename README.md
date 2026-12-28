@@ -2,7 +2,7 @@
 
 A journal for album reviews. Search any album, write a styled, Notion-like review with images, frame it like a museum piece or a journal page, and share it with friends or on your Instagram and Facebook stories.
 
-**Live site:** https://maryhavealittlelamb.github.io/track-record/
+**Live site:** https://trackrecord-kohl.vercel.app/
 
 ## Features
 
