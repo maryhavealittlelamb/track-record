@@ -15,6 +15,7 @@ import Notifications from './pages/Notifications'
 import SetupProfile from './pages/SetupProfile'
 import TagPage from './pages/TagPage'
 import MaintenancePage from './components/MaintenancePage'
+import Feedback from './pages/Feedback'
 
 // The block editor is large, so these pages load only when opened.
 const Editor = lazy(() => import('./pages/Editor'))
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/review/:id" element={guard(<Editor />)} />
           <Route path="/settings/profile" element={guard(<EditProfile />)} />
           <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/feedback" element={<Feedback />} />
         </Routes>
       </Suspense>
     </AppContext.Provider>

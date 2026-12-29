@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import Logo from '../components/Logo'
 import ThemeToggle from '../components/ThemeToggle'
 import { btnPrimary, btnSecondary, inputCls } from '../components/ui'
+import { Link } from 'react-router-dom'
 
 // A large record turning slowly behind the headline.
 function BigRecord({ className = ''}) {
@@ -164,6 +165,12 @@ export default function Login() {
           <button type="button" onClick={switchMode} className={`${btnSecondary} w-full border-2 border-fg py-3`}>
             {signingIn ? 'Create an account' : 'Log in instead'}
           </button>
+
+          <p className="mt-8 text-center text-sm text-muted">
+            <Link to="/feedback" state={{ from: '/login' }} className="underline decoration-line underline-offset-4 hover:text-fg">
+              Send feedback
+            </Link>
+          </p>
         </div>
       </main>
     </div>

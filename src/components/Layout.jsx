@@ -1,4 +1,5 @@
 import Nav from './Nav'
+import SiteFooter from './SiteFooter'
 import { container } from './ui'
 
 // The page frame: the top bar plus the page. Pass `wide` for pages that use the whole screen
@@ -11,6 +12,7 @@ export default function Layout({ children, wide = false, hideTabs = false }) {
       <Nav hideTabs={hideTabs} />
       <main className={`${container} pb-28 pt-8 sm:pb-10`}>
         {wide ? children : <div className="mx-auto max-w-3xl">{children}</div>}
+        <SiteFooter />
       </main>
     </div>
   )
